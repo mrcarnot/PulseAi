@@ -1,0 +1,14 @@
+gcloud artifacts repositories create remote-mcp-servers \
+--repository-format=docker \
+--location=us-central1 \
+--description="Repository for remote MCP servers" \
+--project=pulseai-482310
+
+
+gcloud builds submit --region=us-central1 --tag us-central1-docker.pkg.dev/pulseai-482310/remote-mcp-servers/damage-detection-mcp-server:latest
+
+
+gcloud run deploy mcp-server \
+--image us-central1-docker.pkg.dev/pulseai-482310/remote-mcp-servers/damage-detection-mcp-server:latest \
+--region=us-central1 \
+--allow-unauthenticated

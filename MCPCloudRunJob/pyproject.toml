@@ -1,0 +1,9 @@
+[project]
+name = "cloudrun-mcp-trigger"
+version = "0.1.0"
+description = "To trigger the cloud run job for damage detection"
+requires-python = ">=3.10"
+dependencies = [
+    "fastmcp==2.13.1",
+    "google-cloud-run>=0.13.0",
+]
