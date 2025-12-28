@@ -1,3 +1,5 @@
 .env
 .venv/
-bq-mcp-key.json
+tmp/
+weights/
+.adk

@@ -1,1 +1,3 @@
 gsutil notification create -t projects/pulseai-482310/topics/satellite-image-uploads -e OBJECT_FINALIZE -f json gs://area_satellite_images
+
+gcloud builds submit --tag us-central1-docker.pkg.dev/pulseai-482310/damagedetection/pulseai_damagedetection_pipeline:latest

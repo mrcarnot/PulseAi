@@ -14,7 +14,7 @@ logging.basicConfig(format="[%(levelname)s]: %(message)s", level=logging.INFO)
 
 PROJECT_ID = "pulseai-482310"
 REGION = "us-central1"
-DOCKER_IMAGE = "us-central1-docker.pkg.dev/pulseai-482310/damagedetection/pulseai_damageview_pipeline:latest"
+DOCKER_IMAGE = "us-central1-docker.pkg.dev/pulseai-482310/damagedetection/pulseai_damagedetection_pipeline:latest"
 
 @mcp.tool()
 def trigger_damage_detection(pre_image: str, post_image: str) -> dict:
