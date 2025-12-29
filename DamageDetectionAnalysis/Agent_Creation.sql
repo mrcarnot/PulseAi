@@ -29,7 +29,7 @@ USING CONNECTION bigquery_mcp_connection
 WITH (
   'type'='mcp',
   'allowed_tools' = 'execute_sql',
-  'request_timeout' = '30'
+  'request_timeout' = '120'
 );
 
 

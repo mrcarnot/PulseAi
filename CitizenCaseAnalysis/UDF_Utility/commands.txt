@@ -1,0 +1,27 @@
+javac --release 11 \
+  -cp target/udf_resource_allocation-1.0.jar:\
+/Users/nikhilmankani/.m2/repository/org/apache/flink/flink-table-api-java/2.1.0/flink-table-api-java-2.1.0.jar:\
+/Users/nikhilmankani/.m2/repository/org/apache/flink/flink-table-common/2.1.0/flink-table-common-2.1.0.jar \
+  TestAllocateFromAssets.java
+
+
+java -cp .:\
+target/udf_resource_allocation-1.0.jar:\
+/Users/nikhilmankani/.m2/repository/org/apache/flink/flink-core/2.1.0/flink-core-2.1.0.jar:\
+/Users/nikhilmankani/.m2/repository/org/apache/flink/flink-table-common/2.1.0/flink-table-common-2.1.0.jar:\
+/Users/nikhilmankani/.m2/repository/org/apache/flink/flink-table-api-java/2.1.0/flink-table-api-java-2.1.0.jar \
+TestAllocateFromAssets
+
+javac --release 11 \
+  -cp target/udf_resource_allocation-1.0.jar:\
+/Users/nikhilmankani/.m2/repository/org/apache/flink/flink-table-api-java/2.1.0/flink-table-api-java-2.1.0.jar:\
+/Users/nikhilmankani/.m2/repository/org/apache/flink/flink-table-common/2.1.0/flink-table-common-2.1.0.jar \
+  TestAllocateFromInventory.java
+
+
+java -cp .:\
+target/udf_resource_allocation-1.0.jar:\
+/Users/nikhilmankani/.m2/repository/org/apache/flink/flink-core/2.1.0/flink-core-2.1.0.jar:\
+/Users/nikhilmankani/.m2/repository/org/apache/flink/flink-table-common/2.1.0/flink-table-common-2.1.0.jar:\
+/Users/nikhilmankani/.m2/repository/org/apache/flink/flink-table-api-java/2.1.0/flink-table-api-java-2.1.0.jar \
+TestAllocateFromInventory

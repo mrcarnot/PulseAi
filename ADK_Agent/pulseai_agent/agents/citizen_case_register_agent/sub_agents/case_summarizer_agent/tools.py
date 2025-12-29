@@ -20,7 +20,7 @@ def register_case(tool_context: ToolContext, summary: str):
     SR_API_KEY = os.getenv("CONFLUENT_SR_API_KEY",None)
     SR_API_SECRET= os.getenv("CONFLUENT_SR_API_SECRET",None)
 
-    TOPIC = "customer_raised_cases"
+    TOPIC = "citizen_raised_cases"
 
     # --- JSON Schema string (should match the registered schema in SR) ---
     json_schema_str = """
