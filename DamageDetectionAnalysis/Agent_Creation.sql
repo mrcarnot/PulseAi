@@ -81,11 +81,17 @@ If damage assessment is warranted:
 - Trigger the Cloud Run damage detection job using the available Cloud Run tool.
 - Use previous_image as the pre_image image and current_image as the post_image image.
 
+IMPORTANT EXECUTION RULES:
+- The Cloud Run damage detection job MUST be triggered AT MOST ONCE per request.
+- Once the job has been triggered successfully, DO NOT call the tool again.
+- After triggering the job, consider the task COMPLETE and provide the final confirmation output.
+- Do NOT retry, re-verify, or re-trigger the job under any circumstances.
+
 Output ONLY a short confirmation statement indicating that the data was analyzed and the Cloud Run damage detection job has been triggered due to a potential disaster at the location.
 '
 USING TOOLS bigquery_mcp_tool, cloudrun_mcp_tool
 WITH (
-  'max_iterations' = '15'
+  'max_iterations' = '3'
 );
 
 

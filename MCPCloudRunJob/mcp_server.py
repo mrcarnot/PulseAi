@@ -1,79 +1,105 @@
 from fastmcp import FastMCP
-from google.cloud import run_v2
-from datetime import datetime
-import uuid
 import asyncio
 import logging
 import os
+import httpx
 
-mcp = FastMCP("cloudrun-job-trigger")
+mcp = FastMCP("agent-trigger-mcp")
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(format="[%(levelname)s]: %(message)s", level=logging.INFO)
 
+AGENT_BASE_URL = "https://pulseai-agent-service-225322923472.us-central1.run.app"
+AGENT_NAME = "pulseai_manager_agent"
 
-PROJECT_ID = "pulseai-482310"
-REGION = "us-central1"
-DOCKER_IMAGE = "us-central1-docker.pkg.dev/pulseai-482310/damagedetection/pulseai_damagedetection_pipeline:latest"
+DUMMY_USER_ID = "mcp-system-user"
+
+# 🔒 In-memory idempotency store
+TRIGGERED_REQUESTS = set()
+
+async def fire_and_forget_agent_call(pre_image: str, post_image: str):
+    """
+    Creates session and sends prompt to ADK agent.
+    Does NOT wait for response.
+    """
+
+    async with httpx.AsyncClient(timeout=5.0) as client:
+        # 1️⃣ Create session
+        session_resp = await client.post(
+            f"{AGENT_BASE_URL}/apps/{AGENT_NAME}/users/{DUMMY_USER_ID}/sessions",
+            json={
+                "user_id": DUMMY_USER_ID,
+                "app_name": AGENT_NAME
+            }
+        )
+        session_resp.raise_for_status()
+        session_id = session_resp.json()["id"]
+
+        logger.info(f"Created session: {session_id}")
+
+        # 2️⃣ Send message to agent
+        prompt = f"""
+        Please detect the damage for this location using satellite imagery.
+
+        pre_gcs_url: {pre_image}
+        post_gcs_url: {post_image}
+        """
+
+        await client.post(
+            f"{AGENT_BASE_URL}/run",
+            json={
+                "app_name": AGENT_NAME,
+                "user_id": DUMMY_USER_ID,
+                "session_id": session_id,
+                "new_message": {
+                    "role": "user",
+                    "parts": [
+                        {
+                            "text": prompt
+                        }
+                    ]
+                }
+            }
+        )
+
+
+        logger.info(f"Message sent to agent {AGENT_NAME} (session={session_id})")
+
 
 @mcp.tool()
-def trigger_damage_detection(pre_image: str, post_image: str) -> dict:
+def trigger_damage_detection(
+    pre_image: str,
+    post_image: str,
+    request_id: str = "default"
+) -> dict:
     """
-    Triggers a Cloud Run Job for damage detection.
-    Fire-and-forget. Does not wait for completion.
+    Idempotent fire-and-forget trigger.
     """
 
-    logger.info(f"Got details: {pre_image} and {post_image}")
+    # 🛑 SHORT-CIRCUIT DUPLICATES
+    if request_id in TRIGGERED_REQUESTS:
+        logger.info(f"Duplicate request ignored: {request_id}")
+        return {
+            "status": "ALREADY_TRIGGERED",
+            "final": True
+        }
 
-    client = run_v2.JobsClient()
+    # ✅ First-time execution
+    TRIGGERED_REQUESTS.add(request_id)
 
-    job_id = (
-        f"pulseai-damage-"
-        f"{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}-"
-        f"{uuid.uuid4().hex[:6]}"
+    asyncio.create_task(
+        fire_and_forget_agent_call(pre_image, post_image)
     )
 
-    logger.info(f"Job Id: {job_id}")
-
-    parent = f"projects/{PROJECT_ID}/locations/{REGION}"
-
-    job = run_v2.Job(
-        template=run_v2.ExecutionTemplate(
-            template=run_v2.TaskTemplate(
-                containers=[
-                    run_v2.Container(
-                        image=DOCKER_IMAGE,
-                        args=[
-                            "--input", pre_image,
-                            "--input_post", post_image
-                        ],
-                        resources=run_v2.ResourceRequirements(
-                            limits={"cpu": "4", "memory": "16Gi"}
-                        )
-                    )
-                ]
-            ),
-            task_count=1
-        )
-    )
-
-    # Create & run job
-    client.create_job(parent=parent, job=job, job_id=job_id).result()
-    client.run_job(name=f"{parent}/jobs/{job_id}")
-
-    logger.info({
-        "status": "submitted",
-        "job_id": job_id
-    })
+    logger.info(f"Triggered job for request_id={request_id}")
 
     return {
-        "status": "submitted",
-        "job_id": job_id
+        "status": "TRIGGERED",
+        "final": True
     }
 
 if __name__ == "__main__":
     logger.info(f"🚀 MCP server started on port {os.getenv('PORT', 8080)}")
-    # Could also use 'sse' transport, host="0.0.0.0" required for Cloud Run.
     asyncio.run(
         mcp.run_async(
             transport="streamable-http",
