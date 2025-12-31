@@ -6,6 +6,27 @@ from confluent_kafka import SerializingProducer
 from confluent_kafka.serialization import StringSerializer
 from confluent_kafka.schema_registry import SchemaRegistryClient
 from confluent_kafka.schema_registry.json_schema import JSONSerializer
+from google.cloud import bigquery
+
+def register_bigquery(case_id: str, case_image_uri: str, case_summary:str):
+    bq_client = bigquery.Client(project=os.getenv("PROJECT_ID"))
+
+    try:
+        table_id = "ConfluentData.citizen_raised_cases"
+        errors = bq_client.insert_rows_json(table_id, [{
+            "case_id": case_id,
+            "case_image_uri": case_image_uri,
+            "case_summary": case_summary
+        }])
+        if errors:
+            return f"BigQuery insertion errors: {str(errors)}"
+        else:
+            print("Successfully inserted!!")
+            return case_id
+            
+    except Exception as e:
+        return f"Encountered Exception while registering case!! {str(e)}"
+
 
 def register_case(tool_context: ToolContext, summary: str):
     case_id = "case-" + str(uuid.uuid4())
@@ -112,6 +133,8 @@ def register_case(tool_context: ToolContext, summary: str):
     try:
         producer.produce(topic=TOPIC, key=case_id, value=payload)
         producer.flush()
+
+        register_bigquery(case_id, case_image_uri, case_summary)
         print("Create the case!")
         return case_id
     except Exception as e:

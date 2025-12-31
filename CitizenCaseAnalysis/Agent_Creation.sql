@@ -168,6 +168,7 @@ WITH (
 
 
 
+INSERT INTO `final_case_analysis`
 SELECT key, case_id, case_summary,response as case_analysis, CURRENT_TIMESTAMP
 FROM `citizen_raised_cases`,
 LATERAL TABLE(

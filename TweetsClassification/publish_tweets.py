@@ -67,9 +67,9 @@ producer = SerializingProducer(producer_conf)
 
 # --- Produce a message (value is a Python dict) ---
 payload = {
-    "tweet_content": "Avoid the underpass on Route 42! A flash flood just swept through and there are three cars submerged up to their windows. One driver is standing on the roof of their SUV waving for help. The rain is still coming down in sheets and the visibility is near zero. Calling 911 now."
+    "tweet_content": "Did anyone else just feel that massive jolt? I’m standing outside the Westview Apartment in Guatemala and a portion of the brick facade has completely collapsed onto the sidewalk. I can hear people yelling inside the lobby but the front entrance is blocked by debris. Looks like need a rescue crew here immediately."
 }
 
-producer.produce(topic=TOPIC, key="tweet_8", value=payload)
+producer.produce(topic=TOPIC, key="tweet_76", value=payload)
 producer.flush()
 print("Produced:", payload)

@@ -8,6 +8,7 @@ from confluent_kafka.schema_registry.json_schema import JSONSerializer
 from random import randrange
 from dotenv import load_dotenv
 
+load_dotenv()
 
 # --- Config (replace with your Confluent Cloud values) ---
 BOOTSTRAP_SERVERS= os.getenv("BOOTSTRAP_SERVERS",None)
@@ -119,11 +120,11 @@ producer = SerializingProducer(producer_conf)
 
 payload = {
       "event_location": "guatemala",
-      "reading_value": 295.7,
-      "sensor_id": "sensor_54",
+      "reading_value": 548.7,
+      "sensor_id": "sensor_48",
       "summed_ts": int(time.time()),
   }
 
-producer.produce(topic=TOPIC, key="sensor_54", value=payload)
+producer.produce(topic=TOPIC, key="sensor_48", value=payload)
 producer.flush()
 print("Produced:", payload)

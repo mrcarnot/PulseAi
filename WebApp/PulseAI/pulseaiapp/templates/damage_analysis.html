@@ -1,0 +1,236 @@
+{% if messages %}
+<div id="messages-container">
+    {% for message in messages %}
+        <div class="alert {{ message.tags }}">
+            {{ message }}
+        </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- CSS LINKS -->
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.2/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.datatables.net/plug-ins/f2c75b7247b/integration/bootstrap/3/dataTables.bootstrap.css">
+  <link rel="stylesheet" href="https://cdn.datatables.net/responsive/1.0.4/css/dataTables.responsive.css">
+  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/meyer-reset/2.0/reset.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700;1,800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="{% static "pulseaiapp/css/styles.css" %}" rel="stylesheet">
+    <link rel="icon" type="image/png" href="{% static "pulseaiapp/images/favicon.png" %}">
+
+
+</head>
+
+<body>
+    <header>
+        <div class="banner">Because Every Life Deserves a Chance.</div>
+        <nav>
+          <div id="logo">
+            <img src="{% static "pulseaiapp/images/logo.png" %}" alt="PulseAI Logo" width="140" height="132">
+          </div>
+          <ul class="navigation-menu">
+            <li><a href="{% url "mainpage" %}">Home</a></li>
+            {% if request.user.is_authenticated %}
+            <li><a href="{% url "chat" %}">PulseAI Agent</a></li>
+            {% endif %}
+
+            {% if is_agent %}
+            <li><a href="{% url "cases" %}">Cases</a></li>
+            <li><a href="{% url "activityFeed" %}">Activity Feed</a></li>
+            <li><a href="{% url "damageAnalysis" %}">Damage Analysis</a></li>
+            {% endif %}
+          </ul>
+          <div id="utility">
+            <a href="{% url "login" %}" class="tooltip">
+              <span class="material-symbols-outlined">logout</span>
+              <span class="tooltip-text">Logout</span>
+            </a>
+          </div>
+        </nav>
+    </header>
+
+<br><br><br>
+  <div class="container">
+    <div class="row">
+      <div class="col-xs-12">
+        <table class="table table-bordered table-hover dt-responsive" cellspacing="0" width="100%" >
+          <caption class="text-center" style="margin-bottom: 20px; ">
+            Recent Damage Analysis Reports – Powered by PulseAI Analytics:
+          </caption>
+          <thead>
+            <tr>
+              <th>Pre Situation Image</th>
+              <th>Post Disaster Image</th>
+              <th>Final Overaly Image</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for data in damage_analysis_data %}
+            <tr>
+              <td style="overflow-wrap:anywhere; font-size:15px"><a target="_blank" href="{{data.pre_image_uri}}">{{data.pre_image_uri}}</a></td>
+              <td style="overflow-wrap:anywhere; font-size:15px"><a target="_blank" href="{{data.post_image_uri}}">{{data.post_image_uri}}</a></td>
+              <td style="overflow-wrap:anywhere; font-size:15px"><a target="_blank" href="{{data.overlay_image_uri}}">{{data.overlay_image_uri}}</a></td>
+              <td>
+                {% if data.summary %}
+                  <button onclick="showAnalysisModal(`{{data.summary|escapejs}}`)" class="btn btn-primary btn-md" style="border-radius: 18px; padding: 4px 12px;">Show Analysis</button>
+                {% else %}
+                  <button class="btn btn-default btn-md" disabled style="border-radius: 18px; padding: 4px 12px;">Under Analysis</button>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>          
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <ul>
+      Features
+      <li><a href="{% url "mainpage" %}">Home</a></li>
+      <li><a href="{% url "damageAnalysis" %}">Damage Analysis</a></li>
+      <li><a href="{% url "chat" %}">PulseAI Agent</a></li>
+    </ul>
+
+    <ul>
+      Resources
+      <li><a href="#">Blog</a></li>
+      <li><a href="#">FAQs</a></li>
+      <li><a href="#">Support</a></li>
+    </ul>
+
+    <ul>
+      Account
+      <li><a href="{% url "login" %}">Login</a></li>
+      <li><a href="{% url "signup" %}">Signup</a></li>
+    </ul>
+
+    <ul>
+      Company
+      <li><a href="#">About Us</a></li>
+      <li><a href="#">Contact</a></li>
+    </ul>
+  </footer>
+
+  <!-- Analysis Modal -->
+  <div id="analysisModal" class="modal fade" role="dialog">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <button type="button" class="close" data-dismiss="modal">&times;</button>
+          <h4 class="modal-title">Damage Analysis</h4>
+        </div>
+        <div class="modal-body">
+          <div id="modalAnalysisContent" style="line-height: 1.6;"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS LINKS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/2.1.3/jquery.min.js"></script>
+  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.2/js/bootstrap.min.js"></script>
+  <script src="https://cdn.datatables.net/1.10.5/js/jquery.dataTables.min.js"></script>
+  <script src="https://cdn.datatables.net/plug-ins/f2c75b7247b/integration/bootstrap/3/dataTables.bootstrap.js"></script>
+  <script src="https://cdn.datatables.net/responsive/1.0.4/js/dataTables.responsive.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <script>
+    function showAnalysisModal(analysis) {
+      // Convert markdown to HTML
+      const htmlContent = marked.parse(analysis);
+      $('#modalAnalysisContent').html(htmlContent);
+      $('#analysisModal').modal('show');
+    }
+
+    $(document).ready(function() {
+      $('table').DataTable({
+        responsive: true
+      });
+    });
+  </script>
+
+  <style>
+    #modalAnalysisContent h1,
+    #modalAnalysisContent h2,
+    #modalAnalysisContent h3,
+    #modalAnalysisContent h4,
+    #modalAnalysisContent h5,
+    #modalAnalysisContent h6 {
+      margin-top: 15px;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    #modalAnalysisContent p {
+      margin-bottom: 10px;
+    }
+
+    #modalAnalysisContent ul,
+    #modalAnalysisContent ol {
+      margin-left: 20px;
+      margin-bottom: 10px;
+    }
+
+    #modalAnalysisContent li {
+      margin-bottom: 5px;
+    }
+
+    #modalAnalysisContent code {
+      background-color: #f4f4f4;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-family: monospace;
+    }
+
+    #modalAnalysisContent pre {
+      background-color: #f4f4f4;
+      padding: 10px;
+      border-radius: 5px;
+      overflow-x: auto;
+    }
+
+    #modalAnalysisContent blockquote {
+      border-left: 4px solid #ddd;
+      margin-left: 0;
+      padding-left: 15px;
+      color: #666;
+    }
+
+    #modalAnalysisContent table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-bottom: 10px;
+    }
+
+    #modalAnalysisContent table th,
+    #modalAnalysisContent table td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: left;
+    }
+
+    #modalAnalysisContent table th {
+      background-color: #f4f4f4;
+      font-weight: 600;
+    }
+  </style>
+</body>
+</html>

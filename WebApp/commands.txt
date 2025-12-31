@@ -1,0 +1,7 @@
+gcloud builds submit --tag us-central1-docker.pkg.dev/pulseai-482310/webapp/pulseai-ui:latest
+
+
+gcloud run deploy pulseai \
+  --image us-central1-docker.pkg.dev/pulseai-482310/webapp/pulseai-ui:latest \
+  --region us-central1 \
+  --allow-unauthenticated
