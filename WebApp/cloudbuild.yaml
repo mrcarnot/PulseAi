@@ -1,0 +1,8 @@
+# Build the web app image from the repository root so that the PulseRules
+# folder is inside the build context.
+#   gcloud builds submit --config WebApp/cloudbuild.yaml .
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-f", "WebApp/PulseAI/Dockerfile", "-t", "us-central1-docker.pkg.dev/pulseai-482310/webapp/pulseai-ui:latest", "."]
+images:
+  - us-central1-docker.pkg.dev/pulseai-482310/webapp/pulseai-ui:latest
