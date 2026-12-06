@@ -8,3 +8,8 @@ __pycache__/
 *.pyc
 *.class
 db.sqlite3
+.pytest_cache/
+*.aux
+*.log
+*.out
+*.toc

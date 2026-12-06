@@ -1,0 +1,84 @@
+# PulseRules - triage rules for PulseAI events.
+#
+# Events these rules understand (field names follow the project's own data):
+#   SENSOR_ALERT       reading_value, event_location, sensor_id
+#   TWEET_INC_ALERT    ai_analysis, tweet_content
+#   CITIZEN_CASE       case_id, case_summary, case_image_uri,
+#                      injured, trapped  (counts extracted from the report)
+#   ALLOCATION_RESULT  unmet_total, unmet_<resource>   (from the allocation UDF)
+#
+# Thresholds are demonstration values; calibrate them with real sensor data.
+# (The sample publisher in SensorsAnomalyDetection sends ~124 as a normal reading
+#  and 548.7 as an anomaly.)
+
+# ---- sensors -----------------------------------------------------------
+
+rule sensor_extreme priority 100:
+    when origin == "SENSOR_ALERT" and reading_value >= 500
+    then escalate("CRITICAL"), notify("responders"), request("damage_analysis");
+
+rule sensor_elevated priority 60:
+    when origin == "SENSOR_ALERT" and reading_value >= 200 and reading_value < 500
+    then escalate("HIGH"), notify("operators");
+
+rule sensor_missing_location priority 20:
+    when origin == "SENSOR_ALERT" and event_location == null
+    then tag("needs_location_review"), notify("operators");
+
+# ---- tweets ------------------------------------------------------------
+
+rule tweet_building_collapse priority 90:
+    when origin == "TWEET_INC_ALERT"
+         and tweet_content matches "(?i)collaps|rubble|trapped|rescue"
+    then escalate("HIGH"), dispatch("ambulances", 2), dispatch("fire_trucks", 1),
+         request("damage_analysis");
+
+rule tweet_fire priority 85:
+    when origin == "TWEET_INC_ALERT"
+         and tweet_content matches "(?i)fire|burning|smoke"
+    then escalate("HIGH"), dispatch("fire_trucks", 2), notify("fire_department");
+
+rule tweet_medical priority 80:
+    when origin == "TWEET_INC_ALERT"
+         and tweet_content matches "(?i)injur|bleeding|unconscious|ambulance"
+    then escalate("HIGH"), dispatch("ambulances", 2), notify("medical_team");
+
+rule tweet_flood priority 70:
+    when origin == "TWEET_INC_ALERT"
+         and tweet_content matches "(?i)flood|submerged|water level"
+    then escalate("MEDIUM"), notify("flood_response");
+
+rule tweet_verified_tag priority 10:
+    when origin == "TWEET_INC_ALERT" and ai_analysis starts_with "VERIFIED"
+    then tag("ai_verified");
+
+# Guard: a tweet the classifier did not verify must not trigger a response.
+rule tweet_unverified_guard priority 5:
+    when origin == "TWEET_INC_ALERT" and not (ai_analysis starts_with "VERIFIED")
+    then ignore();
+
+# ---- citizen cases -----------------------------------------------------
+
+rule case_life_threat priority 95:
+    when origin == "CITIZEN_CASE"
+         and case_summary matches "(?i)not breathing|unconscious|trapped|heavy bleeding"
+    then escalate("CRITICAL"), dispatch("ambulances", 1), dispatch("doctors", 1),
+         notify("responders");
+
+rule case_has_photo priority 70:
+    when origin == "CITIZEN_CASE" and case_image_uri != null
+    then request("human_detection");
+
+# Arithmetic: one ambulance per two casualties, one doctor per four.
+rule case_mass_casualty priority 90:
+    when origin == "CITIZEN_CASE" and injured + trapped >= 5
+    then escalate("CRITICAL"),
+         dispatch("ambulances", ceil((injured + trapped) / 2)),
+         dispatch("doctors", ceil((injured + trapped) / 4)),
+         notify("responders");
+
+# ---- resource allocation -----------------------------------------------
+
+rule allocation_shortfall priority 75:
+    when origin == "ALLOCATION_RESULT" and unmet_total > 0
+    then escalate("HIGH"), notify("neighbouring_districts"), tag("resource_shortfall");
