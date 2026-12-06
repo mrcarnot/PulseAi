@@ -7,7 +7,7 @@ from django.contrib import messages
 from .models import *
 from google.cloud import bigquery
 from django.contrib.auth.models import User
-import json
+from .triage import annotate_alert, annotate_case
 
 
 bigquery_client = bigquery.Client()
@@ -76,15 +76,8 @@ def activityFeed(request):
         select * from `ConfluentData.emergency_triggers` order by summed_ts desc;
     ''')
 
-    data = query_job1.result()
-    data = [dict(r) for r in data]
-
-    for row in data:
-        alert_info_json = json.loads(row['alert_info_json'], strict=False)
-        if row["alert_origin"] == "TWEET_INC_ALERT":
-            row["alert_info_json"] = f"AI Provided analysis: \n {alert_info_json['ai_analysis']} \n\n Origin Tweet: {alert_info_json['original_tweet']} \n"
-        else:
-            row["alert_info_json"] = f"Sensor Location: {alert_info_json['event_location']} \n\n Distaster Index Reading: {alert_info_json['reading_value']} \n"
+    # Each row gets display text plus a PulseRules triage result (see triage.py).
+    data = [annotate_alert(dict(r)) for r in query_job1.result()]
 
     return render(request, "activity_feed.html", {"is_agent": is_agent, "alert_data": data})
 
@@ -109,6 +102,7 @@ def cases(request):
             row["analysis"] = data2["case_analysis"]
         else:
             row["analysis"] = None
+        row["triage"] = annotate_case(row)["triage"]
 
     return render(request, "cases.html", {"is_agent": is_agent, "case_data":data1})
 
