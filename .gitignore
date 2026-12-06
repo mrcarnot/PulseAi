@@ -4,3 +4,7 @@ tmp/
 weights/
 .adk
 target/
+__pycache__/
+*.pyc
+*.class
+db.sqlite3
