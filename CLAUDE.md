@@ -12,6 +12,7 @@ This repository is a fork used for a software-construction course project coveri
 
 - `DamageDetectionAnalysis/Damage_Detection_ML/` is third-party ML code. **Do not modify it**, and exclude it from metrics.
 - Do not rename existing top-level folders.
+- BASELINE metrics are reported both repo-wide and in-scope (excluding `Damage_Detection_ML`).
 
 ## Workflow
 
@@ -19,7 +20,7 @@ This repository is a fork used for a software-construction course project coveri
 - Commit prefix: `[RNN]` (e.g. `[R03] Add partition tests for case allocation`).
 - Keep PRs small. Never mix reformatting with logic changes.
 - Write a failing test before fixing a bug.
-- Never commit secrets. Keep them in `.env` only (already gitignored).
+- Never commit secrets. Read them from environment variables (.env, gitignored). Existing hardcoded values are tracked as security debt in docs/security-findings.md.
 - Use the PR template in `.github/pull_request_template.md`.
 
 ## Definition of done (per rubric)
