@@ -14,7 +14,7 @@ Interactive version of this page: [`plan.html`](plan.html) (open in a browser).
 |---|---|---|
 | R01 guidelines file | `9de38cf`, `9ea6b86` | - |
 | R04 scaffolding, baseline metrics, security findings, tracker | `6e792ee` ... `2127be4` | - |
-| R14 PulseRules language, wiring, Docker packaging, report | `21360a8` ... `8e670ee` | Docker build, Django and BigQuery paths, `docs/rubrics/14` empty |
+| R14 PulseRules language, wiring, Docker packaging, report | `21360a8` ... `8e670ee`, merged by PR #3 | Docker build, live BigQuery, `docs/rubrics/14` empty |
 
 Everything else is an empty template.
 
@@ -190,7 +190,7 @@ Parallelism: Parallel with the other two sweeps.
 **R14g PulseRules + wiring** (R14, slot T0, 0 pts)  
 What: The little language (lexer, parser, AST, checker, evaluator, 13 rules), Django wiring, Docker packaging, LaTeX report. Built as Assignment 2.  
 Where: PulseRules/, WebApp/PulseAI/pulseaiapp/triage.py  
-Done when: Code merged on rubric/14-little-languages (21360a8, 4c83a1a, 8d70046, 69197d1, 8e670ee). NOT yet verified: Docker image, Django/BigQuery paths. docs/rubrics/14 still an empty template.  
+Done when: Merged into master by PR #3. PulseRules tests (78) and WebApp tests (24, with a stand-in BigQuery client) pass. NOT yet verified: Docker image, live BigQuery. docs/rubrics/14 still an empty template.  
 Metric: -  
 Waits for: -  
 Parallelism: 
@@ -228,10 +228,10 @@ Waits for: -
 Parallelism: No dependencies. Can move earlier if Rohaan has a gap.
 
 **R14c Close out + verify** (R14, slot T4, 1 pt)  
-What: Fill docs/rubrics/14, open the PR, and verify what was never run: PulseRules tests, WebApp tests, WebApp Docker build. Decide whether to commit report.pdf (currently untracked).  
+What: Fill docs/rubrics/14 and verify what was never run: WebApp Docker build. Decide whether to commit report.pdf (currently untracked).  
 Where: docs/rubrics/14-little-languages.md, PulseRules/, WebApp/  
-Done when: Tests green, Docker build succeeds (or the failure is recorded), PR link in the rubric file.  
-Metric: 102 PulseRules tests (claimed in the report, re-run to confirm)  
+Done when: Docker build succeeds (or the failure is recorded), PR #3 link in the rubric file.  
+Metric: 102 tests: 78 PulseRules + 24 WebApp (re-run, all pass)  
 Waits for: -  
 Parallelism: No dependencies.
 
@@ -258,5 +258,5 @@ Parallelism: Parallel with the other two sweeps.
 3. **ANTLR on Python 3.14** (R11): runtime compatibility unchecked. Java 11 is present. Fallback: pin an older Python in a venv.
 4. **FastMCP threading** (R13): unverified whether the sync tool runs on the event-loop thread. Settle it first.
 5. **Secret rotation** (R04a): code can remove the keys, but only an account owner can rotate them. Old values stay in git history by decision.
-6. **R14 unverified paths:** Docker, Django, BigQuery were never run. R14c covers the first two; BigQuery needs real credentials.
+6. **R14 unverified paths:** Docker and live BigQuery were never run. R14c covers Docker; BigQuery needs real credentials.
 7. **Baseline drift:** R14 added tests, so BASELINE #7 is out of date. Re-measure before R03.
