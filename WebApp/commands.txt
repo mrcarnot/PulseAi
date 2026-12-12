@@ -1,4 +1,5 @@
-gcloud builds submit --tag us-central1-docker.pkg.dev/pulseai-482310/webapp/pulseai-ui:latest
+# run from the repository root (PulseRules must be inside the build context)
+gcloud builds submit --config WebApp/cloudbuild.yaml .
 
 
 gcloud run deploy pulseai \

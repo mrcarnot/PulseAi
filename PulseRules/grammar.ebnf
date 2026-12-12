@@ -1,0 +1,34 @@
+(* PulseRules grammar - EBNF.  Lowest precedence first; this is exactly what
+   pulserules/parser.py implements (one function per line below).            *)
+
+program     = { rule } ;
+
+rule        = "rule" , IDENT , [ "priority" , NUMBER ] , ":" ,
+              "when" , expr ,
+              "then" , action , { "," , action } , ";" ;
+
+action      = IDENT , "(" , [ expr , { "," , expr } ] , ")" ;
+
+expr        = or_expr ;
+or_expr     = and_expr , { "or" , and_expr } ;
+and_expr    = not_expr , { "and" , not_expr } ;
+not_expr    = "not" , not_expr | comparison ;
+comparison  = additive , [ cmp_op , additive ] ;            (* not chainable *)
+cmp_op      = "==" | "!=" | "<" | "<=" | ">" | ">="
+            | "contains" | "starts_with" | "matches" | "in" ;
+additive    = term , { ( "+" | "-" ) , term } ;
+term        = unary , { ( "*" | "/" ) , unary } ;
+unary       = "-" , unary | primary ;
+primary     = NUMBER | STRING | "true" | "false" | "null"
+            | IDENT , [ "(" , [ expr , { "," , expr } ] , ")" ]
+            | "[" , [ expr , { "," , expr } ] , "]"
+            | "(" , expr , ")" ;
+
+(* Tokens (lexer.py) *)
+NUMBER      = digit , { digit } , [ "." , digit , { digit } ] ;
+STRING      = '"' , { any char except '"', '\' or newline | '\' , ( '\' | '"' | 'n' | 't' ) } , '"' ;
+IDENT       = ( letter | "_" ) , { letter | digit | "_" } ;     (* not a keyword *)
+COMMENT     = "#" , { any char except newline } ;               (* skipped *)
+
+(* Keywords: rule when then priority and or not true false null
+             in contains starts_with matches                                 *)

@@ -74,6 +74,7 @@
               <th>Case ID</th>
               <th>Case Image</th>
               <th>Case Description</th>
+              <th>PulseRules Triage</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -83,6 +84,16 @@
               <td>{{data.case_id}}</td>
               <td><a target="_blank" href="{{data.case_image_uri}}">{{data.case_image_uri}}</a></td>
               <td>{{data.case_summary}}</td>
+              <td>
+                {% if data.triage and data.triage.level %}
+                  <span class="label label-{% if data.triage.level == 'CRITICAL' %}danger{% elif data.triage.level == 'HIGH' %}warning{% else %}info{% endif %}">{{data.triage.level}}</span>
+                  <small>{{data.triage.actions|join:"; "}}</small>
+                {% elif data.triage.ignored %}
+                  <span class="label label-default">IGNORED</span>
+                {% else %}
+                  <span class="text-muted">&ndash;</span>
+                {% endif %}
+              </td>
               <td>
                 {% if data.analysis %}
                   <button onclick="showAnalysisModal('{{data.case_id}}', `{{data.analysis|escapejs}}`)" class="btn btn-primary btn-md" style="border-radius: 18px; padding: 4px 12px;">Show Analysis</button>

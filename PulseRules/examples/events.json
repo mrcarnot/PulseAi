@@ -1,0 +1,29 @@
+[
+  {"id": "extreme sensor reading", "origin": "SENSOR_ALERT", "reading_value": 548.7,
+   "event_location": "guatemala", "sensor_id": "sensor_46"},
+
+  {"id": "elevated sensor, no location", "origin": "SENSOR_ALERT", "reading_value": 260.2,
+   "sensor_id": "sensor_12"},
+
+  {"id": "tweet about a collapsed building", "origin": "TWEET_INC_ALERT",
+   "ai_analysis": "VERIFIED building facade collapsed, people trapped inside",
+   "tweet_content": "Part of the apartment facade has collapsed onto the sidewalk and people are trapped in the lobby. Need a rescue crew now."},
+
+  {"id": "tweet about a fire with injuries", "origin": "TWEET_INC_ALERT",
+   "ai_analysis": "VERIFIED fire at market, several people injured",
+   "tweet_content": "Smoke everywhere at the central market, fire is spreading and a few people are injured."},
+
+  {"id": "tweet the classifier rejected", "origin": "TWEET_INC_ALERT",
+   "ai_analysis": "IGNORE",
+   "tweet_content": "This traffic is a disaster, I will be late again."},
+
+  {"id": "citizen case with photo, life threat", "origin": "CITIZEN_CASE",
+   "case_id": "case-001", "case_image_uri": "https://example.org/case-001.png",
+   "case_summary": "My neighbour is unconscious and not breathing after the ceiling fell."},
+
+  {"id": "citizen case, many casualties", "origin": "CITIZEN_CASE",
+   "case_id": "case-002", "case_summary": "School roof collapse.", "injured": 7, "trapped": 3},
+
+  {"id": "allocation could not cover the need", "origin": "ALLOCATION_RESULT",
+   "unmet_total": 3, "unmet_ambulances": 3}
+]

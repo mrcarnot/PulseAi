@@ -1,0 +1,881 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,trees,fit}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{codebg}{gray}{0.96}
+\definecolor{kw}{RGB}{0,70,140}
+\definecolor{cm}{RGB}{90,110,90}
+\definecolor{st}{RGB}{150,50,30}
+
+\lstdefinelanguage{pulserules}{
+  morekeywords={rule,when,then,priority,and,or,not,true,false,null,in,contains,starts_with,matches},
+  morekeywords=[2]{escalate,notify,dispatch,request,tag,ignore,lower,len,abs,ceil,min,max},
+  sensitive=true, morecomment=[l]{\#}, morestring=[b]"
+}
+\lstset{
+  basicstyle=\ttfamily\footnotesize, backgroundcolor=\color{codebg},
+  keywordstyle=\color{kw}\bfseries, keywordstyle=[2]\color{st},
+  commentstyle=\color{cm}\itshape, stringstyle=\color{st},
+  frame=single, rulecolor=\color{black!20}, breaklines=true,
+  columns=fullflexible, keepspaces=true, showstringspaces=false,
+  xleftmargin=2pt, xrightmargin=2pt, aboveskip=8pt, belowskip=8pt
+}
+\lstdefinestyle{py}{language=Python}
+\lstdefinestyle{rules}{language=pulserules}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\pr}{\textsc{PulseRules}}
+\newcommand{\pa}{\textsc{PulseAI}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{SE314 Software Construction -- Assignment 2}
+\rhead{\pr: a Little Language for \pa}
+\cfoot{\thepage}
+
+\title{%
+  \textbf{\pr: A Little Language for Disaster-Signal Triage\\in the \pa\ Platform}\\[6pt]
+  \large SE314 Software Construction -- Assignment \#2 (CLO-2)}
+\author{%
+  \begin{tabular}{@{}lll@{}}
+  \textbf{Muhammad Saad Bilal} & CMS ID: 521533\\
+  \textbf{Muhammad Hashim Mughal} & CMS ID: 510065\\
+  \textbf{Rohaan Ahmad} & CMS ID: 429399\\
+  \end{tabular}\\[6pt]
+  School of Electrical Engineering and Computer Science (SEECS)\\
+  National University of Sciences \& Technology\\[4pt]
+  \textbf{Instructor:} Dr.\ Sidra Sultana}
+\date{Assigned: 23 November 2025 \qquad Due: 6 December 2025}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+\noindent
+This report describes the design, implementation, testing and integration of
+\pr, a small external domain-specific language (a ``little language'') built for
+the \pa\ disaster-response platform. \pa\ takes in sensor alerts, verified
+tweets and citizen cases, and decides what to do about each. That decision logic
+was scattered across Flink SQL, agent prompts and Python code as hard-coded
+thresholds and \code{LIKE} filters. \pr\ replaces the repeated part with
+declarative rules such as
+\code{when reading\_value >= 500 then escalate("CRITICAL")}.
+The language has its own lexer, a recursive-descent parser for a documented
+EBNF grammar, an immutable AST, a static checker and a recursive evaluator.
+Thirteen rules are written in it (the assignment requires at least ten). The
+engine is wired into the \pa\ Django web application, where it adds a triage
+level to the activity feed and the cases page. The language implementation has
+78 automated tests and the integration layer has 24; all 102 pass. The report
+also lists the limits of the work, including what was not verified.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+
+\subsection{Assignment requirements}
+The assignment asks for a little language in a selected project, with at least
+ten rules coded in it. It names three core components of a language
+implementation and three discussion points. Table~\ref{tab:req} maps each
+requirement to where this report and the code address it.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}p{5.2cm}p{5.6cm}p{3.6cm}@{}}
+\toprule
+\textbf{Requirement} & \textbf{Where it is met} & \textbf{Section} \\
+\midrule
+At least 10 rules in the language & \code{rules/pulse.rules}: 13 rules & \ref{sec:rules} \\
+External vs.\ internal DSL & External DSL with its own lexer, parser and evaluator & \ref{sec:background}, \ref{sec:design} \\
+Syntax \& grammar & Regex lexer, EBNF grammar, recursive-descent parser & \ref{sec:syntax} \\
+Representation (AST / data types) & Immutable dataclasses, recursive \code{Expr} type & \ref{sec:ast} \\
+Semantics \& evaluation & Recursive evaluator, rule engine, static checker & \ref{sec:semantics} \\
+Benefits vs.\ trade-offs & Discussion with project-specific evidence & \ref{sec:tradeoffs} \\
+When to build one / when not & Applied to \pa & \ref{sec:tradeoffs} \\
+\bottomrule
+\end{tabular}
+\caption{Assignment requirements and where each is met.}
+\label{tab:req}
+\end{table}
+
+\subsection{Contributions}
+\begin{itemize}[nosep]
+  \item The \pr\ language: grammar, lexer, parser, AST, checker, evaluator and
+        command-line tool (about 1,100 lines of Python, standard library only).
+  \item A rule set of 13 rules over four kinds of \pa\ events.
+  \item Adapters that build events from \pa's real data shapes.
+  \item Integration into the \pa\ Django application (\code{triage.py}), with
+        a failure policy that keeps pages working if the rules cannot load.
+  \item 102 automated tests, and this report.
+\end{itemize}
+
+%=====================================================================
+\section{Background: Little Languages}
+\label{sec:background}
+%=====================================================================
+
+A \emph{little language}, also called a domain-specific language (DSL) or
+application-oriented language, is a small notation focused on one problem
+domain rather than general computing~\cite{bentley}. Typical examples are
+regular expressions, SQL, CSS and build or configuration rules. The narrow
+domain lowers the cost of implementing the language and lets its notation fit
+the domain closely, so a few lines can replace repetitive code.
+
+\paragraph{External and internal DSLs.}
+An \emph{external} DSL has its own syntax and needs a lexer, a parser and an
+interpreter or compiler. An \emph{internal} (embedded) DSL is built inside a
+host language using its types, functions or builder APIs, and reuses the host's
+parser~\cite{fowler}. \pr\ is external. The reasons are in
+Section~\ref{sec:design}.
+
+\paragraph{Three core components.}
+Every language implementation has the same three parts: (1)~syntax and grammar
+(valid tokens, expressions and structure), (2)~a representation of programs as
+data (the AST), and (3)~semantics and evaluation (what programs mean and do).
+Sections~\ref{sec:syntax}, \ref{sec:ast} and~\ref{sec:semantics} follow this
+order.
+
+%=====================================================================
+\section{The Host Project: \pa}
+\label{sec:pulseai}
+%=====================================================================
+
+\pa\ is an event-driven disaster-intelligence platform built for a hackathon
+and forked here for a course project. Signals enter Kafka, Flink processes
+them, ADK agents reason over them, and MCP tools carry out actions on Google
+Cloud (BigQuery, Cloud Storage, Cloud Run). It has four loops:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Tweet classification.} A Flink job calls Gemini through
+        \code{ML\_PREDICT}. Tweets labelled \code{VERIFIED...} are written to
+        \code{emergency-triggers} with origin \code{TWEET\_INC\_ALERT}.
+  \item \textbf{Sensor anomaly detection.} \code{ML\_DETECT\_ANOMALIES} flags
+        readings from \code{iot-sensors}; anomalies become \code{SENSOR\_ALERT}
+        rows.
+  \item \textbf{Citizen case analysis.} A Flink streaming agent queries
+        alerts, forecasts resources and allocates the nearest assets with two
+        Java UDFs. The UDF resource names are \code{ambulances},
+        \code{fire\_trucks}, \code{doctors}, \code{nurses} and \code{beds}.
+  \item \textbf{Satellite damage detection.} An MCP server triggers an ADK
+        agent, which runs a Cloud Run job and stores a summary in BigQuery.
+\end{enumerate}
+A Django application shows the results (login, chat, activity feed, cases,
+damage analysis).
+
+\subsection{Why \pa\ needs a little language}
+The same question, ``what should we do about this signal?'', is answered in
+several places in different styles: a score threshold in the sensor flow, a
+\code{LIKE 'VERIFIED\%'} filter in the tweet flow, free-text instructions in
+agent prompts, and an allocation function that reports unmet need. These
+decisions are domain policy. They change often (thresholds need tuning against
+real sensor data), they should be readable by emergency operators who do not
+write Python, and they should be auditable. Hard-coded conditions in SQL and
+prompts satisfy none of these. This is the case the assignment describes as
+``repeated domain rules or configurations where declarative specs shine.''
+
+%=====================================================================
+\section{Language Design}
+\label{sec:design}
+%=====================================================================
+
+\subsection{Goals}
+\begin{enumerate}[nosep]
+  \item \textbf{Readable as policy.} A rule should read like a sentence an
+        operator could confirm.
+  \item \textbf{Safe to change.} Editing a threshold needs no Python change,
+        and mistakes are caught before any event is processed.
+  \item \textbf{Auditable.} Every action is a literal in the file, so the full
+        set of things the system can do is visible by reading it.
+  \item \textbf{Small.} The language is deliberately not Turing complete: it has
+        no loops, no user-defined functions and no mutable state.
+\end{enumerate}
+
+\subsection{Why external rather than internal}
+An internal DSL in Python (for example, builder functions or lambdas) would
+have been shorter to write, but it would let rule authors run arbitrary Python,
+would give no control over what a rule may do, and would not exercise the
+lexer, parser and AST components the assignment asks about. An external DSL
+lets the checker reject unknown actions and invalid resources, and gives exact
+line and column in error messages. Both are worth the cost for rules that
+operators will edit.
+
+\subsection{The language at a glance}
+A program is a sequence of rules:
+\begin{lstlisting}[style=rules]
+rule sensor_extreme priority 100:
+    when origin == "SENSOR_ALERT" and reading_value >= 500
+    then escalate("CRITICAL"), notify("responders"), request("damage_analysis");
+\end{lstlisting}
+Read it as: \emph{when the event is a sensor alert and the reading is at least
+500, escalate to CRITICAL, notify the responders and request a damage
+analysis.}
+
+\begin{description}[nosep,leftmargin=1.2em,style=nextline]
+  \item[Conditions] \code{and}, \code{or}, \code{not}; comparisons
+        \code{== != < <= > >=}; \code{in [...]}, \code{contains},
+        \code{starts\_with}, \code{matches "regex"}; arithmetic
+        \code{+ - * /}; brackets; built-in functions \code{lower len abs ceil
+        min max}. Literals: numbers, strings, \code{true}, \code{false},
+        \code{null}, lists. Comments start with \code{\#}.
+  \item[Actions] \code{escalate(LEVEL)}, \code{notify(group)},
+        \code{dispatch(resource, count)}, \code{request(task)},
+        \code{tag(label)}, \code{ignore()}.
+  \item[Events] A flat dictionary of fields. A missing field reads as
+        \code{null}.
+\end{description}
+
+%=====================================================================
+\section{Component 1: Syntax and Grammar}
+\label{sec:syntax}
+%=====================================================================
+
+\subsection{Lexical structure}
+The lexer (\code{lexer.py}) uses one regular expression with named groups to
+split text into tokens. Token shapes are exactly the regular languages the
+course describes:
+\begin{lstlisting}[style=py]
+_TOKEN_RE = re.compile(r"""
+      (?P<WS>[ \t\r]+)
+    | (?P<NL>\n)
+    | (?P<COMMENT>\#[^\n]*)
+    | (?P<NUMBER>\d+(?:\.\d+)?)
+    | (?P<STRING>"(?:[^"\\\n]|\\.)*")
+    | (?P<IDENT>[A-Za-z_][A-Za-z0-9_]*)
+    | (?P<OP>==|!=|<=|>=|<|>|\+|-|\*|/|\(|\)|\[|\]|,|:|;)
+    """, re.VERBOSE)
+\end{lstlisting}
+Identifiers that match a keyword (\code{rule when then priority and or not true
+false null in contains starts\_with matches}) become keyword tokens. Because the
+identifier pattern is matched first and then looked up, \code{ruler} is an
+identifier, not \code{rule} followed by \code{r}. The lexer tracks line and
+column and raises \code{LexError} with a position for an unknown character, an
+unterminated string or an unknown escape sequence.
+
+\subsection{EBNF grammar}
+The grammar below is in \code{grammar.ebnf} and is what \code{parser.py}
+implements, with one function per production. Operator precedence is encoded by
+the order of the productions, lowest first.
+
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+program     = { rule } ;
+rule        = "rule" , IDENT , [ "priority" , NUMBER ] , ":" ,
+              "when" , expr ,
+              "then" , action , { "," , action } , ";" ;
+action      = IDENT , "(" , [ expr , { "," , expr } ] , ")" ;
+
+expr        = or_expr ;
+or_expr     = and_expr , { "or" , and_expr } ;
+and_expr    = not_expr , { "and" , not_expr } ;
+not_expr    = "not" , not_expr | comparison ;
+comparison  = additive , [ cmp_op , additive ] ;      (* not chainable *)
+cmp_op      = "==" | "!=" | "<" | "<=" | ">" | ">="
+            | "contains" | "starts_with" | "matches" | "in" ;
+additive    = term , { ( "+" | "-" ) , term } ;
+term        = unary , { ( "*" | "/" ) , unary } ;
+unary       = "-" , unary | primary ;
+primary     = NUMBER | STRING | "true" | "false" | "null"
+            | IDENT , [ "(" , [ expr , { "," , expr } ] , ")" ]
+            | "[" , [ expr , { "," , expr } ] , "]"
+            | "(" , expr , ")" ;
+\end{lstlisting}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}clp{7cm}@{}}
+\toprule
+\textbf{Level} & \textbf{Operators} & \textbf{Associativity / note} \\
+\midrule
+1 (lowest) & \code{or} & left \\
+2 & \code{and} & left \\
+3 & \code{not} & prefix \\
+4 & \code{== != < <= > >= contains starts\_with matches in} & non-associative: \code{a < b < c} is a parse error \\
+5 & \code{+ -} & left \\
+6 & \code{* /} & left \\
+7 (highest) & unary \code{-} & prefix \\
+\bottomrule
+\end{tabular}
+\caption{Operator precedence, from the order of grammar productions.}
+\end{table}
+
+Comparisons are deliberately not chainable. Rejecting \code{a < b < c} with the
+message ``comparisons cannot be chained; combine them with 'and''' avoids the
+silent surprise of \code{(a < b) < c}.
+
+\subsection{Recursive-descent parser}
+Each non-terminal is a method of the parser. Left-recursive productions such as
+\code{or\_expr} are written as loops, which gives left associativity without
+infinite recursion:
+\begin{lstlisting}[style=py]
+def _or(self) -> Expr:
+    left = self._and()
+    while self._accept("or"):
+        left = Binary("or", left, self._and())
+    return left
+\end{lstlisting}
+Syntax errors carry the line and column of the offending token, for example
+\code{line 1, col 8: expected ':' after the rule header but found 'when'}.
+
+\paragraph{Parser generators.} A parser generator such as ANTLR would produce
+an equivalent parser from the same grammar. A hand-written parser was chosen
+because the grammar is small (about 15 productions), needs no dependencies, and
+gives precise, custom error messages. An ANTLR version is listed as future work
+in Section~\ref{sec:future}.
+
+%=====================================================================
+\section{Component 2: Representation (AST)}
+\label{sec:ast}
+%=====================================================================
+
+\subsection{Node types as a recursive data type}
+The parser builds an abstract syntax tree of immutable dataclasses
+(\code{nodes.py}). The expression type is recursive: some variants contain
+further expressions.
+\begin{verbatim}
+Expr = Num | Str | Bool | Null | Field
+     | ListLit(items: tuple[Expr])
+     | Unary(op, operand: Expr)
+     | Binary(op, left: Expr, right: Expr)
+     | Call(name, args: tuple[Expr])
+\end{verbatim}
+A rule is \code{Rule(name, priority, condition: Expr, actions)} and a program is
+\code{Program(rules)}.
+
+Figure~\ref{fig:ast} shows the tree for the condition
+\code{origin == "SENSOR\_ALERT" and reading\_value >= 500}. Operator precedence
+is visible in the tree shape: \code{and} is the root because it binds more
+loosely than the two comparisons.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  level distance=11mm, sibling distance=34mm,
+  every node/.style={draw, rounded corners=2pt, inner sep=3pt, font=\small\ttfamily},
+  edge from parent/.style={draw, -{Stealth[length=2mm]}},
+  leaf/.style={fill=codebg}]
+  \node {Binary and}
+    child { node {Binary ==}
+      child[sibling distance=26mm] { node[leaf] {Field origin} }
+      child[sibling distance=26mm] { node[leaf] {Str "SENSOR\_ALERT"} } }
+    child { node {Binary >=}
+      child[sibling distance=26mm] { node[leaf] {Field reading\_value} }
+      child[sibling distance=26mm] { node[leaf] {Num 500} } };
+\end{tikzpicture}
+\caption{AST of a rule condition.}
+\label{fig:ast}
+\end{figure}
+
+\subsection{Immutability and representation invariants}
+All nodes are \code{@dataclass(frozen=True)} and every collection inside a node
+is a tuple. A parsed program therefore cannot change after construction, and
+may be shared between threads or cached. A test confirms that assigning to a
+node raises \code{FrozenInstanceError}.
+
+The \code{Rule} type enforces a representation invariant in
+\code{\_\_post\_init\_\_}: the priority is at least zero and the rule has at
+least one action. A rule that violates it cannot be constructed.
+
+\subsection{Three traversals of one tree}
+Because the tree is a plain recursive data type, several operations are written
+as recursive functions that follow its shape:
+\begin{itemize}[nosep]
+  \item \code{evaluate(expr, event)} -- the \emph{meaning} (Section~\ref{sec:semantics}).
+  \item \code{unparse(expr)} -- converts the tree back to rule text, adding
+        brackets only where precedence requires them. The property
+        \code{parse(unparse(t)) == t} is tested over every condition in the
+        shipped rules file.
+  \item \code{fields\_used(expr)} -- uses the generic pre-order traversal
+        \code{walk} to collect every event field a rule reads. This supports
+        auditing, for example finding which rules depend on the
+        \code{tweet\_content} field.
+\end{itemize}
+
+\begin{lstlisting}[style=py]
+def walk(expr):
+    yield expr
+    for child in children(expr):
+        yield from walk(child)
+
+def fields_used(expr):
+    return frozenset(n.name for n in walk(expr) if isinstance(n, Field))
+\end{lstlisting}
+
+%=====================================================================
+\section{Component 3: Semantics and Evaluation}
+\label{sec:semantics}
+%=====================================================================
+
+\subsection{Expression evaluation}
+\code{evaluate} is a recursive function over the \code{Expr} type with one case
+per variant. Leaves return their value, \code{Field} looks up the event, and
+\code{Unary}, \code{Binary}, \code{Call} and \code{ListLit} evaluate their
+children first. \code{and} and \code{or} short-circuit, so
+\code{x != null and x > 5} is safe.
+
+\subsection{Handling missing data: the null rules}
+Real events are incomplete (a sensor alert may have no location). The language
+defines this precisely instead of leaving it to Python's \code{None}:
+\begin{itemize}[nosep]
+  \item A missing field reads as \code{null}.
+  \item Arithmetic with \code{null} gives \code{null}.
+  \item Ordering comparisons and the text operators with \code{null} give
+        \code{false}.
+  \item \code{x == null} and \code{x != null} test for presence.
+  \item Booleans are not numbers: \code{true == 1} is false.
+\end{itemize}
+Genuine type errors (for example, \code{"abc" < 5} or division by zero) raise an
+\code{EvalError}.
+
+\subsection{Running all rules: the engine}
+\code{RuleEngine.decide(event)} returns an immutable \code{Decision}:
+\begin{enumerate}[nosep]
+  \item Rules are ordered by descending \code{priority}, then by file order.
+  \item Every rule whose condition is true fires. There is no ``first match
+        wins'', because one event can legitimately need several responses.
+  \item Identical actions are kept once. Several \code{dispatch} actions for the
+        same resource are merged by taking the \emph{largest} count: they
+        describe the same need, so adding them would send too many units.
+  \item \code{Decision.level} is the highest \code{escalate} level
+        (\code{LOW < MEDIUM < HIGH < CRITICAL}).
+  \item \code{Decision.ignored} is true when \code{ignore()} fired and nothing
+        actionable (\code{escalate}, \code{notify}, \code{dispatch},
+        \code{request}) fired. Tags alone do not count as action.
+  \item \textbf{Error isolation.} If one rule fails on an event, it does not
+        fire, the error is recorded in \code{Decision.errors}, and all other
+        rules still run. One bad rule or one odd event cannot stop triage.
+\end{enumerate}
+The engine holds no mutable state except an \code{lru\_cache} of compiled
+regular expressions, and it never changes the event it is given.
+
+\subsection{Static checking}
+The checker (\code{checker.py}) inspects a parsed program before any event is
+processed and reports \emph{all} problems at once, each with the rule name and
+line. It checks:
+\begin{itemize}[nosep]
+  \item duplicate rule names;
+  \item unknown actions and unknown functions; wrong argument counts;
+  \item that the first argument of each action is a string literal, so every
+        action is auditable;
+  \item that escalation levels, dispatch resources and request tasks are in the
+        allowed sets (the resources are the same names the Flink allocation
+        UDF uses);
+  \item that \code{matches} has a literal pattern that compiles as a regular
+        expression.
+\end{itemize}
+\code{RuleEngine} refuses to construct from a program that fails the check.
+Example, for a deliberately broken program:
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+rule 'a' (line 1): unknown action 'foo'
+rule 'a' (line 1): 'tanks' is not valid for dispatch() (allowed: ambulances,
+                   fire_trucks, doctors, nurses, beds)
+rule 'a' (line 1): escalate() takes 1 argument(s), got 2
+rule 'a' (line 1): duplicate rule name (first defined on line 1)
+rule 'a' (line 1): invalid regular expression (missing ), unterminated
+                   subpattern at position 0)
+\end{lstlisting}
+
+\subsection{Error types}
+All errors derive from \code{PulseRulesError}. \code{LexError} and
+\code{ParseError} carry a line and column. \code{RuleCheckError} carries the list
+of static problems. \code{EvalError} is raised at run time and is caught by the
+engine, as described above.
+
+\subsection{Package structure}
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+\textbf{File} & \textbf{Role} & \textbf{Lines} \\
+\midrule
+\code{lexer.py} & tokens (regex) & 116 \\
+\code{parser.py} & recursive-descent parser & 217 \\
+\code{nodes.py} & AST, \code{walk}, \code{fields\_used}, \code{unparse} & 194 \\
+\code{checker.py} & static checks & 116 \\
+\code{evaluator.py} & \code{evaluate}, \code{RuleEngine}, \code{Decision} & 316 \\
+\code{adapters.py} & real \pa\ data $\rightarrow$ events & 56 \\
+\code{errors.py}, \code{\_\_init\_\_.py}, \code{\_\_main\_\_.py} & errors, API, CLI & 104 \\
+\midrule
+ & \textbf{Total} & \textbf{1,119} \\
+\bottomrule
+\end{tabular}
+\caption{Size of the \code{pulserules} package (including comments and docstrings).}
+\end{table}
+
+%=====================================================================
+\section{The Rules}
+\label{sec:rules}
+%=====================================================================
+
+\code{rules/pulse.rules} contains 13 rules in four groups. Field names follow
+\pa's own data: \code{reading\_value}, \code{event\_location}, \code{ai\_analysis},
+\code{tweet\_content}, \code{case\_summary}, \code{case\_image\_uri}.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}rllp{5.8cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Rule} & \textbf{Priority} & \textbf{Fires when / main actions} \\
+\midrule
+1 & \code{sensor\_extreme} & 100 & reading $\ge$ 500: CRITICAL, notify responders, request damage analysis \\
+2 & \code{sensor\_elevated} & 60 & 200 $\le$ reading $<$ 500: HIGH, notify operators \\
+3 & \code{sensor\_missing\_location} & 20 & sensor alert without a location: tag, notify \\
+4 & \code{tweet\_building\_collapse} & 90 & text matches collapse/rubble/trapped/rescue: HIGH, 2 ambulances, 1 fire truck, damage analysis \\
+5 & \code{tweet\_fire} & 85 & text matches fire/burning/smoke: HIGH, 2 fire trucks \\
+6 & \code{tweet\_medical} & 80 & text matches injur/bleeding/unconscious/ambulance: HIGH, 2 ambulances \\
+7 & \code{tweet\_flood} & 70 & text matches flood/submerged/water level: MEDIUM, notify \\
+8 & \code{tweet\_verified\_tag} & 10 & analysis starts with \code{VERIFIED}: tag \\
+9 & \code{tweet\_unverified\_guard} & 5 & analysis does not start with \code{VERIFIED}: ignore \\
+10 & \code{case\_life\_threat} & 95 & case text mentions not breathing, unconscious, trapped, heavy bleeding: CRITICAL, ambulance + doctor \\
+11 & \code{case\_has\_photo} & 70 & case has an image: request human detection \\
+12 & \code{case\_mass\_casualty} & 90 & injured + trapped $\ge$ 5: CRITICAL, counts computed with \code{ceil} \\
+13 & \code{allocation\_shortfall} & 75 & allocation left need unmet: HIGH, notify neighbouring districts \\
+\bottomrule
+\end{tabular}
+\caption{The 13 rules.}
+\end{table}
+
+\subsection{Selected rules}
+A \emph{guard} rule stops an unverified tweet from triggering a response. It
+uses \code{not} with brackets:
+\begin{lstlisting}[style=rules]
+rule tweet_unverified_guard priority 5:
+    when origin == "TWEET_INC_ALERT" and not (ai_analysis starts_with "VERIFIED")
+    then ignore();
+\end{lstlisting}
+Arithmetic and a built-in function compute how many units to send, at one
+ambulance per two casualties and one doctor per four:
+\begin{lstlisting}[style=rules]
+rule case_mass_casualty priority 90:
+    when origin == "CITIZEN_CASE" and injured + trapped >= 5
+    then escalate("CRITICAL"),
+         dispatch("ambulances", ceil((injured + trapped) / 2)),
+         dispatch("doctors", ceil((injured + trapped) / 4)),
+         notify("responders");
+\end{lstlisting}
+Regular expressions select tweets by content, using the inline case-insensitive
+flag:
+\begin{lstlisting}[style=rules]
+rule tweet_fire priority 85:
+    when origin == "TWEET_INC_ALERT"
+         and tweet_content matches "(?i)fire|burning|smoke"
+    then escalate("HIGH"), dispatch("fire_trucks", 2), notify("fire_department");
+\end{lstlisting}
+
+\subsection{Worked example}
+The command \code{python -m pulserules rules/pulse.rules examples/events.json}
+runs eight sample events. Three of them:
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+== tweet about a fire with injuries (TWEET_INC_ALERT)
+fired:   tweet_fire, tweet_medical, tweet_verified_tag
+level:   HIGH
+actions: escalate('HIGH'); dispatch('fire_trucks', 2); notify('fire_department');
+         dispatch('ambulances', 2); notify('medical_team'); tag('ai_verified')
+
+== tweet the classifier rejected (TWEET_INC_ALERT)
+fired:   tweet_unverified_guard
+level:   -  (ignored)
+actions: ignore()
+
+== citizen case, many casualties (CITIZEN_CASE)
+fired:   case_mass_casualty
+level:   CRITICAL
+actions: escalate('CRITICAL'); dispatch('ambulances', 5); dispatch('doctors', 3);
+         notify('responders')
+\end{lstlisting}
+In the first event two rules fire and the result is their combined, ordered
+actions. In the last, \code{injured + trapped = 10}, so
+\code{ceil(10/2) = 5} ambulances and \code{ceil(10/4) = 3} doctors.
+
+%=====================================================================
+\section{Integration into \pa}
+\label{sec:integration}
+%=====================================================================
+
+\subsection{Architecture}
+Rows already flow from BigQuery to the Django views. \pr\ sits between the
+view and the template; it adds a decision and changes nothing upstream.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  node distance=9mm and 8mm,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=4pt, font=\small, fill=codebg},
+  arr/.style={-{Stealth[length=2mm]}}]
+  \node[box] (bq) {BigQuery\\\code{emergency\_triggers}\\\code{citizen\_raised\_cases}};
+  \node[box, right=of bq] (view) {Django views\\\code{activityFeed}, \code{cases}};
+  \node[box, right=of view] (tri) {\code{triage.py}\\adapter + engine};
+  \node[box, below=of tri] (eng) {\code{pulserules}\\\code{rules/pulse.rules}};
+  \node[box, below=of view] (tpl) {Templates\\level badge, actions};
+  \draw[arr] (bq) -- (view);
+  \draw[arr] (view) -- (tri);
+  \draw[arr] (tri) -- (eng);
+  \draw[arr] (eng) -- (tri);
+  \draw[arr] (view) -- (tpl);
+\end{tikzpicture}
+\caption{Where \pr\ sits in the web application.}
+\end{figure}
+
+\subsection{What changed}
+\begin{itemize}[nosep]
+  \item \textbf{\code{pulseaiapp/triage.py} (new).} Pure Python with no Django
+        imports. It finds the rules folder, builds the engine once (cached),
+        converts a row to an event with the adapters, runs the rules and returns
+        an immutable \code{Triage} value (level, actions, tags, fired rules,
+        ignored flag, errors).
+  \item \textbf{\code{views.py}.} \code{activityFeed} and \code{cases} call
+        \code{annotate\_alert} and \code{annotate\_case}. The text-building
+        code that used to live in the view moved to \code{triage.py} so it can
+        be tested.
+  \item \textbf{\code{cases.html}.} A new ``PulseRules Triage'' column shows a
+        coloured level label and the resulting actions.
+  \item \textbf{Activity feed.} The alert text now ends with a
+        \code{PulseRules triage:} line.
+  \item \textbf{Deployment files.} \code{Dockerfile}, \code{cloudbuild.yaml} and
+        \code{commands.txt} were changed so the image is built from the
+        repository root and contains the \code{PulseRules} folder.
+\end{itemize}
+
+\subsection{Failure policy}
+Triage is advice shown beside the data; it must never make a page fail. If the
+rules folder is missing, the rules file is invalid, or one row has malformed
+JSON, \code{triage.py} logs the problem and returns \code{None} for that row,
+and the template shows a dash. This is covered by tests.
+
+\subsection{A data inconsistency found during integration}
+The Flink tweet job writes the tweet text into the alert JSON under the key
+\code{tweet\_content}. The original view and two agent SQL prompts read
+\code{original\_tweet}, which that JSON does not contain. In the view this
+would raise a \code{KeyError} for tweet alerts written by that job. The new
+\code{format\_alert\_text} accepts both keys. The agent prompts in
+\code{Agent\_Creation.sql} were not changed and still use \code{original\_tweet};
+this is recorded as a follow-up.
+
+%=====================================================================
+\section{Testing and Verification}
+\label{sec:testing}
+%=====================================================================
+
+All tests use Python's \code{unittest} and need only the standard library.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+\textbf{Suite} & \textbf{Covers} & \textbf{Tests} \\
+\midrule
+\code{test\_lexer} & tokens, number types, escapes, comments, positions, error cases & 10 \\
+\code{test\_parser} & precedence, associativity, chained comparison, rule structure, immutability, invariants, \code{parse(unparse(t)) == t} & 20 \\
+\code{test\_checker} & every static check, all problems reported together & 13 \\
+\code{test\_evaluator} & null semantics, short-circuit, type errors, merging, levels, ignore, error isolation & 22 \\
+\code{test\_rules\_file} & every rule fires on its event and not on a near miss; adapters; sample events & 13 \\
+\code{pulseaiapp.tests} & triage wiring, boundaries, malformed rows, annotation, loading failure & 24 \\
+\midrule
+ & \textbf{Total} & \textbf{102} \\
+\bottomrule
+\end{tabular}
+\caption{Automated tests by suite.}
+\end{table}
+
+\paragraph{Partitioning.} Tests follow input partitions. For the sensor rules
+the readings partition at the thresholds, so the tests use $199.99$, $200$,
+$499.99$ and $500$ to check both sides of each boundary. For each rule in the
+file there is one event that must fire it and one near miss that must not.
+
+\paragraph{Results.} Run with Python 3.14.0:
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+$ cd PulseRules && python -m unittest discover -s tests -t .
+Ran 78 tests ... OK
+$ cd WebApp/PulseAI && python -m unittest pulseaiapp.tests
+Ran 24 tests ... OK
+\end{lstlisting}
+
+\paragraph{Baseline comparison.} The project baseline recorded zero files
+containing real tests. After this work there are six.
+
+\subsection{What was not verified}
+\begin{itemize}[nosep]
+  \item Django was not installed on the development machine, so
+        \code{manage.py test} was not run and the views and templates were
+        checked only by compiling the module and by testing \code{triage.py}.
+        They were not exercised against a running server.
+  \item Nothing was run against live BigQuery, Confluent or Google Cloud.
+  \item The Docker image and the Cloud Build configuration were not built.
+  \item No test coverage tool was available, so no coverage percentage is
+        reported.
+\end{itemize}
+
+%=====================================================================
+\section{Connection to Course Concepts}
+\label{sec:concepts}
+%=====================================================================
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}p{4.3cm}p{10.2cm}@{}}
+\toprule
+\textbf{Course topic} & \textbf{Where it appears} \\
+\midrule
+Recursion & \code{evaluate}, \code{unparse}, \code{walk} and the parser all recurse in the shape of the data \\
+Recursive data types & \code{Expr}: \code{Binary}, \code{Unary}, \code{Call}, \code{ListLit} contain \code{Expr} \\
+Regex and grammars & token regex in the lexer; EBNF grammar; \code{matches} in the language itself \\
+Parse tree / AST & parser output, three traversals, Figure~\ref{fig:ast} \\
+Immutability & frozen dataclasses, tuples, immutable \code{Decision} and \code{Action} \\
+ADTs and invariants & \code{Rule} invariant (priority $\ge 0$, at least one action); \code{Decision} is built only by the engine \\
+Specifications & module docstrings state semantics, null rules and merging precisely \\
+Static checking & \code{checker.py} rejects bad programs before any event runs \\
+Testing and partitions & Section~\ref{sec:testing} \\
+Concurrency & no shared mutable state, so one engine can serve many threads (design property; not stress-tested) \\
+Little languages & the whole project \\
+Version control & small commits with a \code{[R14]} prefix on a rubric branch \\
+\bottomrule
+\end{tabular}
+\caption{Course topics and where they appear in the project.}
+\end{table}
+
+%=====================================================================
+\section{Benefits, Trade-offs and When to Build}
+\label{sec:tradeoffs}
+%=====================================================================
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}p{7cm}p{7.4cm}@{}}
+\toprule
+\textbf{Benefits (observed here)} & \textbf{Trade-offs (observed here)} \\
+\midrule
+Rules read like the policy they implement; the 13 rules fit in 84 lines & Upfront cost: lexer, parser, checker and evaluator, about 1,100 lines \\
+Changing a threshold needs no Python change and is checked before running & New people must learn the syntax \\
+Every action is a literal, so decisions can be audited & Risk of language creep (more operators, loops, variables); the language is intentionally not Turing complete \\
+Errors carry line and column; the checker reports all problems at once & \code{matches} patterns come from the rule author, so they must be trusted (a hostile regex could be slow) \\
+Immutable AST and no global state: safe to share between threads & Thresholds are demonstration values and need calibration against real data \\
+\bottomrule
+\end{tabular}
+\caption{Benefits and trade-offs for this project.}
+\end{table}
+
+\paragraph{When to build one.} When domain rules repeat, change often and
+should be readable by non-programmers. \pa\ matches this: the same triage
+question appears in several flows and its thresholds need tuning.
+
+\paragraph{When not to.} For one-off logic, or when a standard library or plain
+configuration file already does the job. If \pa\ had only one threshold, a
+configuration value would be the better choice.
+
+%=====================================================================
+\section{Limitations and Assumptions}
+\label{sec:limits}
+%=====================================================================
+
+\begin{itemize}[nosep]
+  \item The thresholds 200 and 500 are demonstration values. The project's
+        sample sensor publisher sends about 124 as a normal reading and 548.7
+        as an anomaly.
+  \item The fields \code{injured} and \code{trapped}, used by
+        \code{case\_mass\_casualty}, are not stored today. The rule assumes the
+        case-collection agent extracts them; until then the rule is inactive,
+        because missing fields read as \code{null}.
+  \item The Flink jobs and the agent prompts still contain their own thresholds
+        and filters. \pr\ currently advises in the web application; it does not
+        yet drive the streaming jobs or trigger agents.
+  \item The \code{request(...)} and \code{dispatch(...)} actions are returned as
+        data and shown to users. Nothing sends units or starts agents
+        automatically, which is intentional for a safety-related system until
+        the rules are validated.
+  \item There is no rule linter for overlapping or unreachable rules.
+\end{itemize}
+
+%=====================================================================
+\section{Version Control}
+\label{sec:vcs}
+%=====================================================================
+
+Work is on the branch \code{rubric/14-little-languages}, following the project
+convention of one rubric per branch and a \code{[R14]} commit prefix:
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+[R14] Add PulseRules little language (lexer, parser, AST, checker, evaluator, 13 rules)
+[R14] Wire PulseRules into the Django activity feed and cases page
+[R14] Package PulseRules in the web app image
+\end{lstlisting}
+Each commit has a single purpose and tests pass at each step.
+
+%=====================================================================
+\section{Conclusion and Future Work}
+\label{sec:future}
+%=====================================================================
+
+\pr\ is a small, complete external DSL: a documented grammar, a regex lexer, a
+recursive-descent parser, an immutable recursive AST, a static checker and a
+recursive evaluator with explicitly defined behaviour for missing data and
+errors. It has 13 rules over the real \pa\ event shapes, it is integrated into
+the web application with a safe failure policy, and 102 automated tests pass.
+
+Possible next steps:
+\begin{itemize}[nosep]
+  \item A second implementation of the same grammar with ANTLR, to compare it
+        with the hand-written parser.
+  \item Evaluate the rules on the Flink output stream or inside the MCP server,
+        not only in the web application.
+  \item Store \code{injured} and \code{trapped} in the case record.
+  \item Fix the \code{original\_tweet} key in the agent SQL prompts.
+  \item A visitor-based pretty printer and a rule linter (unused fields,
+        overlapping rules).
+  \item Calibrate thresholds with real sensor data and add a regex-time limit.
+\end{itemize}
+
+%=====================================================================
+\appendix
+\section{How to Run}
+%=====================================================================
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+cd PulseRules
+python -m pulserules rules/pulse.rules                        # parse + check
+python -m pulserules rules/pulse.rules examples/events.json   # run 8 events
+python -m unittest discover -s tests -t .                     # 78 tests
+
+cd WebApp/PulseAI
+python -m unittest pulseaiapp.tests                           # 24 tests
+\end{lstlisting}
+Library use:
+\begin{lstlisting}[style=py]
+from pulserules import RuleEngine, event_from_trigger_row
+engine = RuleEngine.from_file("rules/pulse.rules")
+decision = engine.decide(event_from_trigger_row(bigquery_row))
+decision.level, decision.actions
+\end{lstlisting}
+
+\section{The Complete Rules File}
+\lstinputlisting[style=rules,basicstyle=\ttfamily\scriptsize]{../rules/pulse.rules}
+
+\begin{thebibliography}{9}
+\bibitem{bentley} J.~Bentley. \emph{Programming Pearls: Little Languages.}
+  Communications of the ACM, 29(8), 1986.
+\bibitem{fowler} M.~Fowler. \emph{Domain-Specific Languages.}
+  Addison-Wesley, 2010.
+\bibitem{assign} SE314 Software Construction, Assignment \#2 handout,
+  Dr.\ Sidra Sultana, NUST SEECS, 23 November 2025.
+\end{thebibliography}
+
+\end{document}
