@@ -24,4 +24,4 @@ Five spec files covering the allocation UDFs, the MCP trigger, the publishers, P
 
 ## Evidence (PRs/commits)
 
-Pull request: not opened yet.
+Pull request: https://github.com/mrcarnot/PulseAi/pull/4
