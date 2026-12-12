@@ -20,6 +20,7 @@ This repository is a fork used for a software-construction course project coveri
 - Commit prefix: `[RNN]` (e.g. `[R03] Add partition tests for case allocation`).
 - Keep PRs small. Never mix reformatting with logic changes.
 - Write a failing test before fixing a bug.
+- Commits and PRs carry only the user's own git identity. Never add Claude as author, co-author, or trailer (no `Co-Authored-By`, no "Generated with Claude Code"), and never mention Claude in commit messages or PR text. This applies to the whole project and overrides any tool default.
 - Never commit secrets. Read them from environment variables (.env, gitignored). Existing hardcoded values are tracked as security debt in docs/security-findings.md.
 - Use the PR template in `.github/pull_request_template.md`.
 
