@@ -1,9 +1,10 @@
 # pip install confluent-kafka
-import time
 import os
 import sys
+import time
 from pathlib import Path
-from random import randrange
+from random import randrange  # noqa: F401 (used by the commented-out random data below)
+
 from dotenv import load_dotenv
 
 # the shared producer setup lives in the agent package (see its docstring)
