@@ -49,7 +49,12 @@ public class AllocateFromInventoryFunction extends ScalarFunction {
                 int avail = 0;
                 Object aq = c.get("available_qty"); 
                 if (aq != null) {
-                    try { avail = Integer.parseInt(String.valueOf(aq)); } catch(Exception ex){}
+                    try {
+                        avail = Integer.parseInt(String.valueOf(aq));
+                    } catch (NumberFormatException ex) {
+                        throw new IllegalArgumentException(
+                                "available_qty of " + c.get("item_id") + " is not a whole number: " + aq, ex);
+                    }
                 }
 
                 int take = Math.min(avail, remainingNeed);
@@ -59,7 +64,7 @@ public class AllocateFromInventoryFunction extends ScalarFunction {
                     alloc.put("item_id", c.get("item_id"));
                     alloc.put("item_type", c.get("item_type"));
                     alloc.put("allocated", take);
-                    alloc.put("distance_m", ((Number)c.getOrDefault("distance_m", 0)).doubleValue());
+                    alloc.put("distance_m", Double.parseDouble(String.valueOf(c.getOrDefault("distance_m", "0"))));
                     allocations.add(alloc);
                     remainingNeed -= take;
                 }

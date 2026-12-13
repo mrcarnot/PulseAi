@@ -48,7 +48,12 @@ public class AllocateFromAssetsFunction extends ScalarFunction {
                 int avail = 0;
                 Object ac = c.get("available_count");
                 if (ac != null) {
-                    try { avail = Integer.parseInt(String.valueOf(ac)); } catch(Exception ex){}
+                    try {
+                        avail = Integer.parseInt(String.valueOf(ac));
+                    } catch (NumberFormatException ex) {
+                        throw new IllegalArgumentException(
+                                "available_count of " + c.get("asset_id") + " is not a whole number: " + ac, ex);
+                    }
                 }
                 int take = Math.min(avail, remaining);
                 if (take > 0) {
@@ -57,7 +62,7 @@ public class AllocateFromAssetsFunction extends ScalarFunction {
                     alloc.put("asset_id", c.get("asset_id"));
                     alloc.put("asset_type", c.get("asset_type"));
                     alloc.put("allocated", take);
-                    alloc.put("distance_m", ((Number)c.getOrDefault("distance_m", 0)).doubleValue());
+                    alloc.put("distance_m", Double.parseDouble(String.valueOf(c.getOrDefault("distance_m", "0"))));
                     allocations.add(alloc);
                     remaining -= take;
                 }

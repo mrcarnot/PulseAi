@@ -137,6 +137,8 @@ def format_alert_text(row: Mapping[str, Any]) -> str:
         info = json.loads(row["alert_info_json"], strict=False)
     except (TypeError, ValueError, KeyError):
         return str(row.get("alert_info_json", ""))
+    if not isinstance(info, dict):  # e.g. "[1]" or "5"
+        return str(row["alert_info_json"])
     if row.get("alert_origin") == "TWEET_INC_ALERT":
         tweet = info.get("original_tweet") or info.get("tweet_content") or ""
         return (
