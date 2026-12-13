@@ -2,7 +2,7 @@ CREATE CONNECTION googleai_connection
 WITH (
   'type' = 'googleai',
   'endpoint' = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent',
-  'api-key' = 'AIzaSyDm8tf540oUPQESJxycg2w2YbSBeIEBDQg'
+  'api-key' = '<GOOGLE_AI_API_KEY>'
 );
 
 
