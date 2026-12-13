@@ -10,17 +10,18 @@ import java.util.*;
 public class AllocateFromAssetsFunction extends ScalarFunction {
     private static final ObjectMapper M = new ObjectMapper();
 
+    /** Resource name in the forecast -> type name in the stock. Never changes. */
+    private static final Map<String,String> TYPE_FOR_RESOURCE = Map.of(
+        "ambulances","ambulance",
+        "fire_trucks","fire_truck",
+        "doctors","doctor",
+        "nurses","nurse",
+        "beds","hospital_bed"
+    );
+
     public String eval(String availableAssetsJson, String forecastJson) throws Exception {
         List<Map<String,Object>> availableAssets = M.readValue(availableAssetsJson, new TypeReference<List<Map<String,Object>>>(){});
         Map<String, Integer> predicted = M.readValue(forecastJson, new TypeReference<Map<String,Integer>>(){});
-
-        Map<String,String> mapping = Map.of(
-            "ambulances","ambulance",
-            "fire_trucks","fire_truck",
-            "doctors","doctor",
-            "nurses","nurse",
-            "beds","hospital_bed"
-        );
 
         // index assets by asset_type; ensure sorted by distance
         Map<String,List<Map<String,Object>>> assetsByType = new HashMap<>();
@@ -37,10 +38,10 @@ public class AllocateFromAssetsFunction extends ScalarFunction {
         Map<String,Integer> unmet = new HashMap<>();
 
         for (Map.Entry<String,Integer> e : predicted.entrySet()) {
-            String res = e.getKey();
+            final String res = e.getKey();
             Integer need = e.getValue();
-            if (!mapping.containsKey(res)) continue;
-            String atype = mapping.get(res);
+            if (!TYPE_FOR_RESOURCE.containsKey(res)) continue;
+            String atype = TYPE_FOR_RESOURCE.get(res);
             List<Map<String,Object>> candidates = assetsByType.getOrDefault(atype, Collections.emptyList());
             int remaining = need;
             for (Map<String,Object> c : candidates) {
@@ -70,9 +71,9 @@ public class AllocateFromAssetsFunction extends ScalarFunction {
             if (remaining > 0) unmet.put(res, remaining);
         }
 
-        Map<String,Object> out = new HashMap<>();
-        out.put("allocations", allocations);
-        out.put("unmet", unmet);
+        final Map<String,Object> out = new HashMap<>();
+        out.put("allocations", Collections.unmodifiableList(allocations));
+        out.put("unmet", Collections.unmodifiableMap(unmet));
         return M.writeValueAsString(out);
     }
 }
