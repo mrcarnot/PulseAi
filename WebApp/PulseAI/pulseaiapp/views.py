@@ -82,7 +82,7 @@ def activityFeed(request):
 
 def _with_analysis(row):
     """A new dict: the case row plus its analysis (or None) and triage. `row` is not changed."""
-    query_job = bigquery_client.query('''
+    query_job = bigquery_client.query(f'''
         select * from `ConfluentData.final_case_analysis_data` WHERE case_id="{row['case_id']}" LIMIT 1;
         ''')
     found = [dict(r) for r in query_job.result()]
