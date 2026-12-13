@@ -1,14 +1,13 @@
-from django.shortcuts import render
+from django.contrib import auth, messages
 from django.contrib.auth import authenticate
-from django.http import HttpResponseRedirect, JsonResponse
-from django.urls import reverse
-from django.contrib import auth
-from django.contrib import messages
-from .models import *
-from google.cloud import bigquery
 from django.contrib.auth.models import User
-from .triage import annotate_alert, annotate_case
+from django.http import HttpResponseRedirect, JsonResponse
+from django.shortcuts import render
+from django.urls import reverse
+from google.cloud import bigquery
 
+from .models import *
+from .triage import annotate_alert, annotate_case
 
 bigquery_client = bigquery.Client()
 
@@ -24,7 +23,7 @@ def handleLogin(request):
             if request.user.is_authenticated:
                 messages.success(request, 'Logged in Successfully!')
                 return HttpResponseRedirect(reverse("mainpage"))
-        
+
         messages.error(request, 'Authentication Failed! Please check credentials')
     return render(request, "login.html")
 

@@ -10,8 +10,13 @@ import unittest
 
 from pulseaiapp import triage
 from pulseaiapp.triage import (
-    annotate_alert, annotate_case, find_rules_dir, format_alert_text,
-    get_engine, triage_case_row, triage_trigger_row,
+    annotate_alert,
+    annotate_case,
+    find_rules_dir,
+    format_alert_text,
+    get_engine,
+    triage_case_row,
+    triage_trigger_row,
 )
 
 
