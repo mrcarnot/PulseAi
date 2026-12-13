@@ -1,9 +1,10 @@
-from fastmcp import FastMCP
 import asyncio
 import logging
 import os
 import threading
+
 import httpx
+from fastmcp import FastMCP
 
 mcp = FastMCP("agent-trigger-mcp")
 

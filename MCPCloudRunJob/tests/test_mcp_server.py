@@ -9,9 +9,8 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from unittest import mock
 
-from fastmcp import Client
-
 import mcp_server
+from fastmcp import Client
 
 
 class TriggerTests(unittest.IsolatedAsyncioTestCase):
