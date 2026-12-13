@@ -4,7 +4,9 @@ Run from MCPCloudRunJob/:  python -m unittest discover -s tests -t .
 """
 
 import asyncio
+import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from unittest import mock
 
 from fastmcp import Client
@@ -68,6 +70,20 @@ class TriggerTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("agent is down", "\n".join(logs.output))
         self.assertEqual(again, "ALREADY_TRIGGERED")
         self.assertEqual(len(self.calls), 1)
+
+
+class RegistryTests(unittest.TestCase):
+    def test_exactly_one_thread_wins_the_claim(self):
+        registry = mcp_server.TriggerRegistry()
+        start = threading.Barrier(32)
+
+        def claim():
+            start.wait()  # release all threads at the same moment
+            return registry.claim("same-key")
+
+        with ThreadPoolExecutor(max_workers=32) as pool:
+            results = [future.result() for future in [pool.submit(claim) for _ in range(32)]]
+        self.assertEqual(results.count(True), 1)
 
 
 if __name__ == "__main__":
