@@ -30,7 +30,8 @@ COPY --chown=myuser:myuser PulseRules/rules /app/PulseRules/rules
 
 # Collect static files into STATIC_ROOT (make sure collectstatic does NOT require DB at import)
 # If collectstatic triggers DB access in settings, you may run this step in CI instead.
-RUN python manage.py collectstatic --noinput || true
+# collectstatic only needs some key to import the settings; the real one is set at run time.
+RUN DJANGO_SECRET_KEY=collectstatic-only python manage.py collectstatic --noinput || true
 
 # Expose port and run gunicorn using $PORT provided by Cloud Run
 CMD exec gunicorn PulseAI.wsgi:application --bind :$PORT --workers 2 --threads 4 --timeout 120
