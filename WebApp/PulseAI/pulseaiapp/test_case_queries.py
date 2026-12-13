@@ -29,6 +29,13 @@ class CaseQueryTests(unittest.TestCase):
             case = views._with_analysis({"case_id": "case-123", "case_summary": "s"})
         self.assertEqual(case["analysis"], "send help")
 
+    def test_a_hostile_case_id_never_becomes_part_of_the_sql(self):
+        hostile = 'x" OR "1"="1'
+        client = database_holding(hostile)
+        with mock.patch.object(views, "bigquery_client", client):
+            views._with_analysis({"case_id": hostile, "case_summary": "s"})
+        self.assertNotIn(hostile, client.query.call_args.args[0])
+
 
 if __name__ == "__main__":
     unittest.main()
