@@ -42,6 +42,18 @@ class ToDictTests(unittest.TestCase):
         self.assertEqual(producer.produce.call_args.kwargs["topic"], self.script["TOPIC"])
         producer.flush.assert_called_once()
 
+    def test_producer_connects_securely_with_the_given_schema(self):
+        serialization = self.fakes["confluent_kafka.schema_registry.json_schema"]
+        config = self.fakes["confluent_kafka"].SerializingProducer.call_args.args[0]
+        self.assertEqual(
+            sorted(config),
+            ["bootstrap.servers", "key.serializer", "sasl.mechanisms", "sasl.password",
+             "sasl.username", "security.protocol", "value.serializer"],
+        )
+        self.assertEqual((config["security.protocol"], config["sasl.mechanisms"]), ("SASL_SSL", "PLAIN"))
+        self.assertIs(config["value.serializer"], serialization.JSONSerializer.return_value)
+        self.assertEqual(serialization.JSONSerializer.call_args.args[0], self.script["json_schema_str"])
+
 
 if __name__ == "__main__":
     unittest.main()
