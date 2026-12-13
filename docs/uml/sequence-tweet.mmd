@@ -1,0 +1,17 @@
+sequenceDiagram
+  participant P as Tweet publisher
+  participant K as Kafka
+  participant F as Flink
+  participant M as Gemini
+  participant B as BigQuery
+  participant W as Web app
+  P->>K: tweet on raw-tweets
+  K->>F: stream of tweets
+  F->>M: classify
+  M-->>F: VERIFIED summary, or IGNORE
+  alt verified
+    F->>K: TWEET_INC_ALERT on emergency-triggers
+    K->>B: store alert
+  end
+  W->>B: read alerts
+  W->>W: triage with PulseRules
