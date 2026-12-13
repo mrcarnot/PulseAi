@@ -1,12 +1,14 @@
-import uuid
 import os
 import time
-from google.adk.tools import ToolContext
+import uuid
+
 from confluent_kafka import SerializingProducer
-from confluent_kafka.serialization import StringSerializer
 from confluent_kafka.schema_registry import SchemaRegistryClient
 from confluent_kafka.schema_registry.json_schema import JSONSerializer
+from confluent_kafka.serialization import StringSerializer
+from google.adk.tools import ToolContext
 from google.cloud import bigquery
+
 
 def register_bigquery(case_id: str, case_image_uri: str, case_summary:str):
     bq_client = bigquery.Client(project=os.getenv("PROJECT_ID"))
@@ -23,7 +25,7 @@ def register_bigquery(case_id: str, case_image_uri: str, case_summary:str):
         else:
             print("Successfully inserted!!")
             return case_id
-            
+
     except Exception as e:
         return f"Encountered Exception while registering case!! {str(e)}"
 

@@ -1,7 +1,7 @@
 from google.adk.agents import SequentialAgent
+
 from .sub_agents.damage_detection_agent.agent import damage_detection_agent
 from .sub_agents.damage_summarizer_agent.agent import damage_summarizer_agent
-
 
 satellite_damage_detection_agent = SequentialAgent(
     name="satellite_damage_detection_agent",

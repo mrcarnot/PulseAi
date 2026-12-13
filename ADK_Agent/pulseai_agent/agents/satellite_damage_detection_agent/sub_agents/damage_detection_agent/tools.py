@@ -1,8 +1,10 @@
+import os
+import uuid
+from datetime import datetime
+
 from google.cloud import run_v2
 from google.cloud.run_v2 import types
-import uuid
-import os
-from datetime import datetime
+
 
 def submit_cloud_run_job(pre_gcs_url:str, post_gcs_url:str):
     '''

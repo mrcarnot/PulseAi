@@ -1,9 +1,11 @@
 import io
 import os
 import uuid
+
 from google.adk.tools import ToolContext
-from PIL import Image
 from google.cloud import storage
+from PIL import Image
+
 
 def upload_to_gcs(tool_context: ToolContext):
     image_obj = None
