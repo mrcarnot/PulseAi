@@ -11,7 +11,7 @@ class TriageImmutabilityTests(unittest.TestCase):
 
     def test_fields_cannot_be_reassigned(self):
         with self.assertRaises(dataclasses.FrozenInstanceError):
-            self.RESULT.level = "LOW"
+            self.RESULT.level = "LOW"  # type: ignore[misc]  # the point of the test
 
     def test_collections_are_tuples(self):
         for name in ["actions", "tags", "fired", "errors"]:

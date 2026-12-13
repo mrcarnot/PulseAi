@@ -1,14 +1,13 @@
-from django.shortcuts import render
+from django.contrib import auth, messages
 from django.contrib.auth import authenticate
-from django.http import HttpResponseRedirect, JsonResponse
-from django.urls import reverse
-from django.contrib import auth
-from django.contrib import messages
-from .models import *
-from google.cloud import bigquery
 from django.contrib.auth.models import User
-from .triage import annotate_alert, annotate_case
+from django.http import HttpResponseRedirect
+from django.shortcuts import render
+from django.urls import reverse
+from google.cloud import bigquery
 
+from .models import PulseAIAgent
+from .triage import annotate_alert, annotate_case
 
 bigquery_client = bigquery.Client()
 
@@ -24,7 +23,7 @@ def handleLogin(request):
             if request.user.is_authenticated:
                 messages.success(request, 'Logged in Successfully!')
                 return HttpResponseRedirect(reverse("mainpage"))
-        
+
         messages.error(request, 'Authentication Failed! Please check credentials')
     return render(request, "login.html")
 
@@ -72,7 +71,7 @@ def chat(request):
 
 def activityFeed(request):
     is_agent = len(PulseAIAgent.objects.filter(agent_id=request.user.id)) > 0
-    query_job1 = bigquery_client.query(f'''
+    query_job1 = bigquery_client.query('''
         select * from `ConfluentData.emergency_triggers` order by summed_ts desc;
     ''')
 
@@ -93,7 +92,7 @@ def _with_analysis(row):
 
 def cases(request):
     is_agent = len(PulseAIAgent.objects.filter(agent_id=request.user.id)) > 0
-    query_job = bigquery_client.query(f'''
+    query_job = bigquery_client.query('''
         select * from `ConfluentData.citizen_raised_cases`;
     ''')
 
@@ -104,10 +103,9 @@ def cases(request):
 
 def damageAnalysis(request):
     is_agent = len(PulseAIAgent.objects.filter(agent_id=request.user.id)) > 0
-    query_job = bigquery_client.query(f'''
+    query_job = bigquery_client.query('''
         select * from `PulseAIData.damage_anlaysis`;
     ''')
 
-    data = query_job.result()
-    data = [dict(r) for r in data]
+    data = [dict(r) for r in query_job.result()]
     return render(request, "damage_analysis.html", {"is_agent": is_agent, "damage_analysis_data": data})
