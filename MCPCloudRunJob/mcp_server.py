@@ -25,10 +25,10 @@ class TriggerRegistry:
     """
 
     def __init__(self) -> None:
-        self._keys: set = set()
+        self._keys: set[tuple[str, ...]] = set()
         self._lock = threading.Lock()
 
-    def claim(self, key) -> bool:
+    def claim(self, key: tuple[str, ...]) -> bool:
         with self._lock:
             if key in self._keys:
                 return False
@@ -45,10 +45,10 @@ TRIGGERED_REQUESTS = TriggerRegistry()
 
 # asyncio keeps only a weak reference to a task, so hold one until it finishes.
 # Only the event loop thread touches this set.
-BACKGROUND_TASKS: set = set()
+BACKGROUND_TASKS: set[asyncio.Task] = set()
 
 
-def _request_key(request_id: str, pre_image: str, post_image: str):
+def _request_key(request_id: str, pre_image: str, post_image: str) -> tuple[str, ...]:
     """The given id, or the image pair when the caller sent no id."""
     if request_id and request_id != "default":
         return ("id", request_id)
@@ -63,7 +63,7 @@ def _finish_task(task: asyncio.Task) -> None:
     elif task.exception() is not None:
         logger.error("Agent call failed: %r", task.exception())
 
-async def fire_and_forget_agent_call(pre_image: str, post_image: str):
+async def fire_and_forget_agent_call(pre_image: str, post_image: str) -> None:
     """
     Creates session and sends prompt to ADK agent.
     Does NOT wait for response.
