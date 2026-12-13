@@ -1,12 +1,12 @@
 from django.contrib import auth, messages
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
-from django.http import HttpResponseRedirect, JsonResponse
+from django.http import HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
 from google.cloud import bigquery
 
-from .models import *
+from .models import PulseAIAgent
 from .triage import annotate_alert, annotate_case
 
 bigquery_client = bigquery.Client()
@@ -71,7 +71,7 @@ def chat(request):
 
 def activityFeed(request):
     is_agent = len(PulseAIAgent.objects.filter(agent_id=request.user.id)) > 0
-    query_job1 = bigquery_client.query(f'''
+    query_job1 = bigquery_client.query('''
         select * from `ConfluentData.emergency_triggers` order by summed_ts desc;
     ''')
 
@@ -82,7 +82,7 @@ def activityFeed(request):
 
 def _with_analysis(row):
     """A new dict: the case row plus its analysis (or None) and triage. `row` is not changed."""
-    query_job = bigquery_client.query(f'''
+    query_job = bigquery_client.query('''
         select * from `ConfluentData.final_case_analysis_data` WHERE case_id="{row['case_id']}" LIMIT 1;
         ''')
     found = [dict(r) for r in query_job.result()]
@@ -92,7 +92,7 @@ def _with_analysis(row):
 
 def cases(request):
     is_agent = len(PulseAIAgent.objects.filter(agent_id=request.user.id)) > 0
-    query_job = bigquery_client.query(f'''
+    query_job = bigquery_client.query('''
         select * from `ConfluentData.citizen_raised_cases`;
     ''')
 
@@ -103,10 +103,9 @@ def cases(request):
 
 def damageAnalysis(request):
     is_agent = len(PulseAIAgent.objects.filter(agent_id=request.user.id)) > 0
-    query_job = bigquery_client.query(f'''
+    query_job = bigquery_client.query('''
         select * from `PulseAIData.damage_anlaysis`;
     ''')
 
-    data = query_job.result()
-    data = [dict(r) for r in data]
+    data = [dict(r) for r in query_job.result()]
     return render(request, "damage_analysis.html", {"is_agent": is_agent, "damage_analysis_data": data})
