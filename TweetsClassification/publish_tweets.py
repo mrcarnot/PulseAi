@@ -2,6 +2,7 @@
 import os
 import sys
 from pathlib import Path
+
 from dotenv import load_dotenv
 
 # the shared producer setup lives in the agent package (see its docstring)
@@ -52,7 +53,7 @@ producer = create_producer(
 
 # --- Produce a message (value is a Python dict) ---
 payload = {
-    "tweet_content": "Did anyone else just feel that massive jolt? I’m standing outside the Westview Apartment in Guatemala and a portion of the brick facade has completely collapsed onto the sidewalk. I can hear people yelling inside the lobby but the front entrance is blocked by debris. Looks like need a rescue crew here immediately."
+    "tweet_content": "Did anyone else just feel that massive jolt? I’m standing outside the Westview Apartment in Guatemala and a portion of the brick facade has completely collapsed onto the sidewalk. I can hear people yelling inside the lobby but the front entrance is blocked by debris. Looks like need a rescue crew here immediately."  # noqa: E501 (sample data)
 }
 
 producer.produce(topic=TOPIC, key="tweet_76", value=payload)
