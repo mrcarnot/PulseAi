@@ -15,8 +15,19 @@ from __future__ import annotations
 from pulserules.errors import ParseError
 from pulserules.lexer import tokenize
 from pulserules.nodes import (
-    ActionCall, Binary, Bool, Call, Expr, Field, ListLit, Null, Num, Program,
-    Rule, Str, Unary,
+    ActionCall,
+    Binary,
+    Bool,
+    Call,
+    Expr,
+    Field,
+    ListLit,
+    Null,
+    Num,
+    Program,
+    Rule,
+    Str,
+    Unary,
 )
 from pulserules.parser import DEFAULT_PRIORITY
 
@@ -67,7 +78,7 @@ class AstBuilder(PulseRulesVisitor):
     def _left_assoc(self, operands, operators) -> Expr:
         """Fold `a op b op c` into Binary(op, Binary(op, a, b), c)."""
         result = self.visit(operands[0])
-        for operator, operand in zip(operators, operands[1:]):
+        for operator, operand in zip(operators, operands[1:], strict=False):
             result = Binary(operator, result, self.visit(operand))
         return result
 
