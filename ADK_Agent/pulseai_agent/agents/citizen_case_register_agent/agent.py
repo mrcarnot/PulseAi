@@ -1,7 +1,7 @@
+from google.adk.agents import Agent
+
 from .sub_agents.case_summarizer_agent.agent import case_summarizer_agent
 from .sub_agents.info_collector_agent.agent import info_collector_agent
-
-from google.adk.agents import Agent
 
 # Create the sequential agent with minimal callback
 citizen_case_register_agent = Agent(

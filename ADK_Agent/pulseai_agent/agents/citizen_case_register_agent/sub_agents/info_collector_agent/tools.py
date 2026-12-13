@@ -1,24 +1,19 @@
-import io
 import os
 import uuid
-from google.adk.tools import ToolContext
-from PIL import Image
-from google.cloud import storage
 
-def upload_to_gcs(tool_context: ToolContext):
-    image_obj = None
+from google.adk.tools import ToolContext
+from google.cloud import storage  # type: ignore[attr-defined]
+
+
+def upload_to_gcs(tool_context: ToolContext) -> str | None:
     file_bytes = None
 
     for part in tool_context.user_content.parts:
         if hasattr(part, "inline_data") and part.inline_data:
             blob = part.inline_data
             file_bytes = blob.data
-            try:
-                image_obj = Image.open(io.BytesIO(file_bytes))
-            except Exception:
-                image_obj = None
 
-    if not image_obj and not file_bytes:
+    if not file_bytes:
         return None
 
     gcs_path = "CaseImages/" + str(uuid.uuid4()) + ".png"
@@ -27,13 +22,7 @@ def upload_to_gcs(tool_context: ToolContext):
     blob = bucket.blob(gcs_path)
 
     try:
-        if file_bytes:
-            blob.upload_from_string(file_bytes, content_type="image/png")
-        else:
-            buf = io.BytesIO()
-            image_obj.save(buf, format="PNG")
-            buf.seek(0)
-            blob.upload_from_file(buf, content_type="image/png")
+        blob.upload_from_string(file_bytes, content_type="image/png")
 
         public_url = blob.public_url
         tool_context.state["case_image_url"] = public_url
