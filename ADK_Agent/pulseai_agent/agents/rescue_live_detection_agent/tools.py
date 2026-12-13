@@ -4,13 +4,13 @@ import uuid
 from typing import Dict, List
 
 from google.adk.tools import ToolContext
-from google.cloud import storage, vision
+from google.cloud import storage, vision  # type: ignore[attr-defined]
 from PIL import Image, ImageDraw
 
 # --- 1. GCS UPLOAD FUNCTION (Unchanged) ---
 # This function is used by the main tool.
 
-def upload_to_gcs(image_bytes: bytes, filename: str):
+def upload_to_gcs(image_bytes: bytes, filename: str) -> str:
     """Uploads a file to a GCS bucket."""
 
     # Get configuration from environment variables
@@ -99,7 +99,7 @@ def run_google_vision_detection(image_bytes: bytes, image_width: int, image_heig
 # --- 3. THE ALL-IN-ONE TOOL (Slightly Updated) ---
 # This is the *only* tool the agent will call.
 
-def detect_and_draw_humans(tool_context: ToolContext):
+def detect_and_draw_humans(tool_context: ToolContext) -> dict:
     """
     Detects humans in the input image using the Google Cloud Vision API,
     draws bounding boxes, uploads the result to GCS, and returns a summary.
@@ -123,14 +123,14 @@ def detect_and_draw_humans(tool_context: ToolContext):
     try:
         image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
         width, height = image.size
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 (tool boundary: the error is reported to the agent)
         return {"error": f"Failed to read image: {e}"}
 
     # 3️⃣ Run Google Vision Detection to get boxes
     try:
         # --- THIS IS THE ONLY LINE THAT CHANGED IN THIS FUNCTION ---
         boxes = run_google_vision_detection(image_bytes, width, height)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 (tool boundary: the error is reported to the agent)
         return {"error": f"Error during Google Vision detection: {e}"}
 
     if not boxes:
@@ -156,7 +156,7 @@ def detect_and_draw_humans(tool_context: ToolContext):
     try:
         filename = f"annotated_vision_api_{uuid.uuid4().hex}.png"
         public_url = upload_to_gcs(img_buffer.getvalue(), filename)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 (tool boundary: the error is reported to the agent)
         return {"error": f"Failed to upload annotated image: {e}"}
 
     # 7️⃣ Return structured output to the agent (Unchanged)

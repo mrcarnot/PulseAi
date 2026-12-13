@@ -39,12 +39,12 @@ class ToolTests(unittest.TestCase):
         blob.upload_from_string.assert_called_with(b"image-bytes", content_type="image/png")
 
     def test_no_image_means_nothing_is_uploaded(self, _):
-        info.Image.open.side_effect = OSError("empty")
+        FAKES["PIL"].Image.open.side_effect = OSError("empty")
         try:
             for ctx in (context(), context(b""), context(None)):
                 self.assertIsNone(info.upload_to_gcs(ctx))
         finally:
-            info.Image.open.side_effect = None
+            FAKES["PIL"].Image.open.side_effect = None
 
     def test_damage_job_returns_the_result_links(self, _):
         result = job.submit_cloud_run_job("gs://pre", "gs://post")

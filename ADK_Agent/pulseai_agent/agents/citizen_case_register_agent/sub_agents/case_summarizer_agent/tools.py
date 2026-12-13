@@ -10,7 +10,7 @@ from google.adk.tools import ToolContext
 from google.cloud import bigquery
 
 
-def register_bigquery(case_id: str, case_image_uri: str, case_summary:str):
+def register_bigquery(case_id: str, case_image_uri: str, case_summary:str) -> str:
     bq_client = bigquery.Client(project=os.getenv("PROJECT_ID"))
 
     try:
@@ -26,11 +26,11 @@ def register_bigquery(case_id: str, case_image_uri: str, case_summary:str):
             print("Successfully inserted!!")
             return case_id
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 (tool boundary: the error is reported to the agent)
         return f"Encountered Exception while registering case!! {str(e)}"
 
 
-def register_case(tool_context: ToolContext, summary: str):
+def register_case(tool_context: ToolContext, summary: str) -> str:
     case_id = "case-" + str(uuid.uuid4())
     case_image_uri = tool_context.state["case_image_url"]
     case_summary = summary
@@ -139,6 +139,6 @@ def register_case(tool_context: ToolContext, summary: str):
         register_bigquery(case_id, case_image_uri, case_summary)
         print("Create the case!")
         return case_id
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 (tool boundary: the error is reported to the agent)
         print("Exception is: ", e)
         return "Encountered Exception: " + str(e)

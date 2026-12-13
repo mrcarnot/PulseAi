@@ -3,14 +3,14 @@ from google.adk.tools import ToolContext
 from google.cloud import bigquery
 
 
-def fetch_inference_data(tool_context: ToolContext, inference_uri: str):
+def fetch_inference_data(tool_context: ToolContext, inference_uri: str) -> dict:
     print("Fetching inference data for the uri: " + inference_uri)
     response = requests.get(inference_uri)
     print("Inference data fetch complete!")
     return response.json()
 
 
-def save_data_bigquery(summary: str, overlay_image_uri:str, pre_image_uri: str, post_image_uri: str):
+def save_data_bigquery(summary: str, overlay_image_uri:str, pre_image_uri: str, post_image_uri: str) -> dict[str, str]:
     print("Saving data to bigquery!")
     print("Data: " + summary + "\n\n" + overlay_image_uri + "\n" + pre_image_uri + "\n" + post_image_uri)
 
@@ -33,7 +33,7 @@ def save_data_bigquery(summary: str, overlay_image_uri:str, pre_image_uri: str, 
     )
 
     # 3. Execute the query with the config
-    rows = bigquery_client.query(sql, job_config=job_config).result()
+    bigquery_client.query(sql, job_config=job_config).result()
 
     print("Summary Saved to Bigquery!")
 
