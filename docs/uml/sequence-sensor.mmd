@@ -1,0 +1,17 @@
+sequenceDiagram
+  participant P as Sensor publisher
+  participant K as Kafka
+  participant F as Flink
+  participant B as BigQuery
+  participant W as Web app
+  participant R as PulseRules
+  P->>K: reading on iot-sensors
+  K->>F: stream of readings
+  F->>F: ML_DETECT_ANOMALIES
+  opt reading is anomalous
+    F->>K: SENSOR_ALERT on emergency-triggers
+    K->>B: store alert
+  end
+  W->>B: read alerts
+  W->>R: decide(event)
+  R-->>W: level and actions
