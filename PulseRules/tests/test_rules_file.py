@@ -7,7 +7,9 @@ import unittest
 from pathlib import Path
 
 from pulserules.adapters import (
-    event_from_allocation, event_from_case_row, event_from_trigger_row,
+    event_from_allocation,
+    event_from_case_row,
+    event_from_trigger_row,
 )
 from pulserules.evaluator import RuleEngine
 

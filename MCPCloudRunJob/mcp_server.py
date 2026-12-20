@@ -1,8 +1,10 @@
-from fastmcp import FastMCP
 import asyncio
 import logging
 import os
+import threading
+
 import httpx
+from fastmcp import FastMCP
 
 mcp = FastMCP("agent-trigger-mcp")
 
@@ -14,10 +16,54 @@ AGENT_NAME = "pulseai_manager_agent"
 
 DUMMY_USER_ID = "mcp-system-user"
 
-# 🔒 In-memory idempotency store
-TRIGGERED_REQUESTS = set()
 
-async def fire_and_forget_agent_call(pre_image: str, post_image: str):
+class TriggerRegistry:
+    """The request keys that have already been triggered, in this process only.
+
+    Thread safe: claim() checks and records a key in one step under a lock, so
+    of any number of callers with the same key exactly one gets True.
+    """
+
+    def __init__(self) -> None:
+        self._keys: set[tuple[str, ...]] = set()
+        self._lock = threading.Lock()
+
+    def claim(self, key: tuple[str, ...]) -> bool:
+        with self._lock:
+            if key in self._keys:
+                return False
+            self._keys.add(key)
+            return True
+
+    def clear(self) -> None:
+        with self._lock:
+            self._keys.clear()
+
+
+# 🔒 In-memory idempotency store
+TRIGGERED_REQUESTS = TriggerRegistry()
+
+# asyncio keeps only a weak reference to a task, so hold one until it finishes.
+# Only the event loop thread touches this set.
+BACKGROUND_TASKS: set[asyncio.Task] = set()
+
+
+def _request_key(request_id: str, pre_image: str, post_image: str) -> tuple[str, ...]:
+    """The given id, or the image pair when the caller sent no id."""
+    if request_id and request_id != "default":
+        return ("id", request_id)
+    return ("images", pre_image, post_image)
+
+
+def _finish_task(task: asyncio.Task) -> None:
+    """Drop the finished task and report its failure. There is no retry."""
+    BACKGROUND_TASKS.discard(task)
+    if task.cancelled():
+        logger.warning("Agent call was cancelled")
+    elif task.exception() is not None:
+        logger.error("Agent call failed: %r", task.exception())
+
+async def fire_and_forget_agent_call(pre_image: str, post_image: str) -> None:
     """
     Creates session and sends prompt to ADK agent.
     Does NOT wait for response.
@@ -67,17 +113,19 @@ async def fire_and_forget_agent_call(pre_image: str, post_image: str):
 
 
 @mcp.tool()
-def trigger_damage_detection(
+async def trigger_damage_detection(
     pre_image: str,
     post_image: str,
-    request_id: str = "default"
+    request_id: str = ""
 ) -> dict:
     """
     Idempotent fire-and-forget trigger.
     """
 
     # 🛑 SHORT-CIRCUIT DUPLICATES
-    if request_id in TRIGGERED_REQUESTS:
+    # The key stays claimed even if the agent call later fails: the call can
+    # time out after the agent already received it, and a second job must not start.
+    if not TRIGGERED_REQUESTS.claim(_request_key(request_id, pre_image, post_image)):
         logger.info(f"Duplicate request ignored: {request_id}")
         return {
             "status": "ALREADY_TRIGGERED",
@@ -85,11 +133,11 @@ def trigger_damage_detection(
         }
 
     # ✅ First-time execution
-    TRIGGERED_REQUESTS.add(request_id)
-
-    asyncio.create_task(
+    task = asyncio.create_task(
         fire_and_forget_agent_call(pre_image, post_image)
     )
+    BACKGROUND_TASKS.add(task)
+    task.add_done_callback(_finish_task)
 
     logger.info(f"Triggered job for request_id={request_id}")
 

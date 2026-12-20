@@ -1,0 +1,17 @@
+sequenceDiagram
+  participant S as Cloud Storage
+  participant F as Flink agent
+  participant B as BigQuery
+  participant M as MCP server
+  participant A as ADK agents
+  participant J as Cloud Run job
+  S->>F: before and after image pair
+  F->>B: alerts for the location
+  opt disaster likely
+    F->>M: trigger_damage_detection
+    M-->>F: TRIGGERED
+    M->>A: run (not awaited by the caller)
+    A->>J: detect damage
+    J-->>A: overlay and results
+    A->>B: save summary
+  end

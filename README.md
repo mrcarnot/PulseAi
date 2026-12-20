@@ -286,17 +286,17 @@ This prevents misinformation from polluting response decisions.
 
 | Number | Rubric | Owner(s) | Status | Is it implemented | Will we implement it |
 |---|---|---|---|---|---|
-| 1 | Software Principles and UML | - | - | - | - |
-| 2 | Static Checking | - | - | - | - |
-| 3 | Testing & Partitions | - | - | - | - |
-| 4 | Code Review and Version Control | - | - | - | - |
-| 5 | Specifications | - | - | - | - |
-| 6 | Debugging | - | - | - | - |
-| 7 | Immutability and Mutability | - | - | - | - |
-| 8 | Recursion | - | - | - | - |
-| 9 | Recursive Data Types, Regex and grammar | - | - | - | - |
-| 10 | ADTs and Invariants | - | - | - | - |
-| 11 | Parser generator and ANTLR grammar | - | - | - | - |
-| 12 | Traversing Parse Tree and AST | - | - | - | - |
-| 13 | Concurrency | - | - | - | - |
-| 14 | Little Languages | - | - | - | - |
+| 1 | Software Principles and UML | Saad | - | - | - |
+| 2 | Static Checking | Saad | - | - | - |
+| 3 | Testing & Partitions | Saad | - | - | - |
+| 4 | Code Review and Version Control | Saad | - | - | - |
+| 5 | Specifications | Saad | - | - | - |
+| 6 | Debugging | Hashim | - | - | - |
+| 7 | Immutability and Mutability | Hashim | - | - | - |
+| 8 | Recursion | Hashim | - | - | - |
+| 9 | Recursive Data Types, Regex and grammar | Hashim | - | - | - |
+| 10 | ADTs and Invariants | Hashim | - | - | - |
+| 11 | Parser generator and ANTLR grammar | Rohaan | - | - | - |
+| 12 | Traversing Parse Tree and AST | Rohaan | - | - | - |
+| 13 | Concurrency | Rohaan | - | - | - |
+| 14 | Little Languages | Rohaan | - | - | - |

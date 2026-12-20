@@ -29,22 +29,26 @@ rule sensor_missing_location priority 20:
 
 rule tweet_building_collapse priority 90:
     when origin == "TWEET_INC_ALERT"
+         and ai_analysis starts_with "VERIFIED"
          and tweet_content matches "(?i)collaps|rubble|trapped|rescue"
     then escalate("HIGH"), dispatch("ambulances", 2), dispatch("fire_trucks", 1),
          request("damage_analysis");
 
 rule tweet_fire priority 85:
     when origin == "TWEET_INC_ALERT"
+         and ai_analysis starts_with "VERIFIED"
          and tweet_content matches "(?i)fire|burning|smoke"
     then escalate("HIGH"), dispatch("fire_trucks", 2), notify("fire_department");
 
 rule tweet_medical priority 80:
     when origin == "TWEET_INC_ALERT"
+         and ai_analysis starts_with "VERIFIED"
          and tweet_content matches "(?i)injur|bleeding|unconscious|ambulance"
     then escalate("HIGH"), dispatch("ambulances", 2), notify("medical_team");
 
 rule tweet_flood priority 70:
     when origin == "TWEET_INC_ALERT"
+         and ai_analysis starts_with "VERIFIED"
          and tweet_content matches "(?i)flood|submerged|water level"
     then escalate("MEDIUM"), notify("flood_response");
 

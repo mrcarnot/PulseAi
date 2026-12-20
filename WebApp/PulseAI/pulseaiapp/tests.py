@@ -4,14 +4,21 @@ They use plain unittest classes and need neither BigQuery nor a database, so
 they run with `python -m unittest pulseaiapp.tests` from WebApp/PulseAI as
 well as with `python manage.py test`.
 """
+# In a test, using a result that turned out to be None should simply fail the test.
+# mypy: disable-error-code="union-attr"
 
 import json
 import unittest
 
 from pulseaiapp import triage
 from pulseaiapp.triage import (
-    annotate_alert, annotate_case, find_rules_dir, format_alert_text,
-    get_engine, triage_case_row, triage_trigger_row,
+    annotate_alert,
+    annotate_case,
+    find_rules_dir,
+    format_alert_text,
+    get_engine,
+    triage_case_row,
+    triage_trigger_row,
 )
 
 

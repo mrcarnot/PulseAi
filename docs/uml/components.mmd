@@ -1,0 +1,17 @@
+flowchart LR
+  sensors[Sensor publisher] --> kafka[(Kafka topics)]
+  tweets[Tweet publisher] --> kafka
+  images[(Satellite images in Cloud Storage)] --> kafka
+  agents[ADK agents] --> kafka
+  agents --> bq[(BigQuery)]
+  kafka --> flink[Flink SQL and agents]
+  flink --> kafka
+  flink --> udf[Allocation UDFs]
+  flink --> mcp[MCP trigger server]
+  mcp --> agents
+  agents --> job[Damage detection job]
+  kafka --> bq
+  bq --> web[Django web app]
+  web --> rules[PulseRules]
+  user((Citizen)) --> agents
+  responder((Responder)) --> web

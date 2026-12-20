@@ -37,8 +37,19 @@ from typing import Any, Mapping, Optional, Union
 from .checker import LEVELS, validate
 from .errors import EvalError
 from .nodes import (
-    ActionCall, Binary, Bool, Call, Expr, Field, ListLit, Null, Num, Program,
-    Rule, Str, Unary,
+    ActionCall,
+    Binary,
+    Bool,
+    Call,
+    Expr,
+    Field,
+    ListLit,
+    Null,
+    Num,
+    Program,
+    Rule,
+    Str,
+    Unary,
 )
 from .parser import parse
 

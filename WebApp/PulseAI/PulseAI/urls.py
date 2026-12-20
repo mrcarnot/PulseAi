@@ -16,7 +16,16 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
-from pulseaiapp.views import *
+from pulseaiapp.views import (
+    activityFeed,
+    cases,
+    chat,
+    damageAnalysis,
+    handleLogin,
+    handleLogout,
+    handleSignup,
+    mainpage,
+)
 
 urlpatterns = [
     path('admin/', admin.site.urls),
