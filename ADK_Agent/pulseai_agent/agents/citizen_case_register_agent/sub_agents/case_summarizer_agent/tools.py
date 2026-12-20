@@ -2,11 +2,9 @@ import uuid
 import os
 import time
 from google.adk.tools import ToolContext
-from confluent_kafka import SerializingProducer
-from confluent_kafka.serialization import StringSerializer
-from confluent_kafka.schema_registry import SchemaRegistryClient
-from confluent_kafka.schema_registry.json_schema import JSONSerializer
 from google.cloud import bigquery
+
+from .....kafka_producer import create_producer
 
 def register_bigquery(case_id: str, case_image_uri: str, case_summary:str):
     bq_client = bigquery.Client(project=os.getenv("PROJECT_ID"))
@@ -97,32 +95,15 @@ def register_case(tool_context: ToolContext, summary: str):
     }
     """
 
-    # --- Schema Registry client config ---
-    sr_conf = {
-        "url": SR_URL,
-        "basic.auth.user.info": f"{SR_API_KEY}:{SR_API_SECRET}"
-    }
-    schema_registry_client = SchemaRegistryClient(sr_conf)
-
-    # --- JSONSerializer requires a to_dict callable that converts your object into dict ---
-    def to_dict(obj, ctx):
-        # obj should already be a dict; you can add transformations/validation here
-        return obj
-
-    json_serializer = JSONSerializer(json_schema_str, schema_registry_client, to_dict=to_dict)
-
-    # --- Producer config with serializers ---
-    producer_conf = {
-        'bootstrap.servers': BOOTSTRAP_SERVERS,
-        'key.serializer': StringSerializer('utf_8'),
-        'value.serializer': json_serializer,
-        'security.protocol': 'SASL_SSL',
-        'sasl.mechanisms': 'PLAIN',
-        'sasl.username': API_KEY,
-        'sasl.password': API_SECRET
-    }
-
-    producer = SerializingProducer(producer_conf)
+    producer = create_producer(
+        json_schema_str,
+        bootstrap_servers=BOOTSTRAP_SERVERS,
+        api_key=API_KEY,
+        api_secret=API_SECRET,
+        sr_url=SR_URL,
+        sr_api_key=SR_API_KEY,
+        sr_api_secret=SR_API_SECRET,
+    )
 
     payload = {
       "case_id": case_id,
