@@ -1,0 +1,25 @@
+classDiagram
+  class ScalarFunction
+  class AllocateFromAssetsFunction { +eval(stockJson, forecastJson) String }
+  class AllocateFromInventoryFunction { +eval(stockJson, forecastJson) String }
+  class Allocator { ~allocate(stockJson, forecastJson) String }
+  class AllocationPlan { +allocations() List +unmet() Map }
+  class Allocation { +resource() String +amount() int +distanceM() double }
+  ScalarFunction <|-- AllocateFromAssetsFunction
+  ScalarFunction <|-- AllocateFromInventoryFunction
+  AllocateFromAssetsFunction --> Allocator
+  AllocateFromInventoryFunction --> Allocator
+  Allocator ..> AllocationPlan : creates
+  AllocationPlan *-- Allocation
+  class RuleEngine { +decide(event) Decision }
+  class Program
+  class Rule { name priority condition }
+  class ActionCall { name args }
+  class Expr
+  class Decision { fired level actions ignored }
+  RuleEngine o-- Program
+  Program *-- Rule
+  Rule *-- ActionCall
+  Rule *-- Expr
+  Expr *-- Expr
+  RuleEngine ..> Decision : creates

@@ -1,0 +1,19 @@
+sequenceDiagram
+  actor C as Citizen
+  participant A as ADK agents
+  participant K as Kafka
+  participant F as Flink agent
+  participant B as BigQuery
+  participant U as Allocation UDFs
+  participant W as Web app
+  C->>A: report and photo
+  A->>A: collect, then summarise
+  A->>K: citizen_raised_cases
+  A->>B: insert case
+  K->>F: new case
+  F->>B: related alerts, history, nearby resources
+  F->>U: stock and forecast
+  U-->>F: allocations and unmet
+  F->>K: final_case_analysis
+  K->>B: store analysis
+  W->>B: read cases and analyses
