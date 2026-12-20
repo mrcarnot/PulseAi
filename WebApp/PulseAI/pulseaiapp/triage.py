@@ -60,7 +60,7 @@ def find_rules_dir(explicit: Optional[str] = None) -> Optional[Path]:
 
 
 @lru_cache(maxsize=1)
-def get_engine(rules_dir: Optional[str] = None):
+def get_engine(rules_dir: Optional[str] = None) -> Any:
     """Build the rule engine once. Returns None when it cannot be built."""
     root = find_rules_dir(rules_dir)
     if root is None:
@@ -76,7 +76,7 @@ def get_engine(rules_dir: Optional[str] = None):
         return None
 
 
-def _to_triage(decision) -> Triage:
+def _to_triage(decision: Any) -> Triage:
     actions = tuple(str(a) for a in decision.actions if a.name != "tag")
     tags = tuple(a.args[0] for a in decision.actions if a.name == "tag")
     return Triage(
@@ -89,7 +89,7 @@ def _to_triage(decision) -> Triage:
     )
 
 
-def triage_event(event: Mapping[str, Any], engine=None) -> Optional[Triage]:
+def triage_event(event: Mapping[str, Any], engine: Any = None) -> Optional[Triage]:
     """Run the rules on a ready-made event dict."""
     engine = engine if engine is not None else get_engine()
     if engine is None:
@@ -101,7 +101,7 @@ def triage_event(event: Mapping[str, Any], engine=None) -> Optional[Triage]:
         return None
 
 
-def triage_trigger_row(row: Mapping[str, Any], engine=None) -> Optional[Triage]:
+def triage_trigger_row(row: Mapping[str, Any], engine: Any = None) -> Optional[Triage]:
     """Triage a row of `emergency_triggers` (sensor or tweet alert)."""
     engine = engine if engine is not None else get_engine()
     if engine is None:
@@ -114,7 +114,7 @@ def triage_trigger_row(row: Mapping[str, Any], engine=None) -> Optional[Triage]:
         return None
 
 
-def triage_case_row(row: Mapping[str, Any], engine=None) -> Optional[Triage]:
+def triage_case_row(row: Mapping[str, Any], engine: Any = None) -> Optional[Triage]:
     """Triage a row of `citizen_raised_cases`."""
     engine = engine if engine is not None else get_engine()
     if engine is None:
@@ -151,7 +151,7 @@ def format_alert_text(row: Mapping[str, Any]) -> str:
     )
 
 
-def annotate_alert(row: Mapping[str, Any], engine=None) -> dict[str, Any]:
+def annotate_alert(row: Mapping[str, Any], engine: Any = None) -> dict[str, Any]:
     """Copy of an alert row with display text and its triage result."""
     out = dict(row)
     triage = triage_trigger_row(row, engine)
@@ -163,7 +163,7 @@ def annotate_alert(row: Mapping[str, Any], engine=None) -> dict[str, Any]:
     return out
 
 
-def annotate_case(row: Mapping[str, Any], engine=None) -> dict[str, Any]:
+def annotate_case(row: Mapping[str, Any], engine: Any = None) -> dict[str, Any]:
     """Copy of a case row with its triage result."""
     out = dict(row)
     out["triage"] = triage_case_row(row, engine)
