@@ -81,30 +81,26 @@ def activityFeed(request):
 
     return render(request, "activity_feed.html", {"is_agent": is_agent, "alert_data": data})
 
+def _with_analysis(row):
+    """A new dict: the case row plus its analysis (or None) and triage. `row` is not changed."""
+    query_job = bigquery_client.query(f'''
+        select * from `ConfluentData.final_case_analysis_data` WHERE case_id="{row['case_id']}" LIMIT 1;
+        ''')
+    found = [dict(r) for r in query_job.result()]
+    analysis = found[0]["case_analysis"] if found else None
+    return annotate_case({**row, "analysis": analysis})
+
+
 def cases(request):
     is_agent = len(PulseAIAgent.objects.filter(agent_id=request.user.id)) > 0
     query_job = bigquery_client.query(f'''
         select * from `ConfluentData.citizen_raised_cases`;
     ''')
 
-    data1 = query_job.result()
-    data1 = [dict(r) for r in data1]
+    rows = [dict(r) for r in query_job.result()]
+    case_data = [_with_analysis(row) for row in rows]
 
-    for row in data1:
-        query_job = bigquery_client.query(f'''
-        select * from `ConfluentData.final_case_analysis_data` WHERE case_id="{row['case_id']}" LIMIT 1;
-        ''')
-
-        data2 = query_job.result()
-        data2 = [dict(r) for r in data2]
-        if len(data2) !=0:
-            data2 = dict(data2[0])
-            row["analysis"] = data2["case_analysis"]
-        else:
-            row["analysis"] = None
-        row["triage"] = annotate_case(row)["triage"]
-
-    return render(request, "cases.html", {"is_agent": is_agent, "case_data":data1})
+    return render(request, "cases.html", {"is_agent": is_agent, "case_data": case_data})
 
 def damageAnalysis(request):
     is_agent = len(PulseAIAgent.objects.filter(agent_id=request.user.id)) > 0
