@@ -49,7 +49,15 @@ No checker configured. Findings on the first run (ruff 0.17.7, mypy 2.4.1, app d
 
 ## After
 
-Filled in by the three sweeps.
+**Agents (`ADK_Agent`):** ruff 75 -> 0, mypy 12 -> 0, with these choices:
+
+- Prompt text in `agent.py` files is left exactly as written, so line length and in-string spaces are not checked there.
+- Five broad `except` blocks stay, each marked with the reason: they report errors back to the agent.
+- Three imports from `google.cloud` are marked for mypy, which cannot resolve them.
+- One branch in the image upload tool that could never run was removed.
+
+Behaviour was checked with tests written before the cleanup (5 tests, same result before and after). The cloud
+services themselves were not called.
 
 ## Evidence (PRs/commits)
 

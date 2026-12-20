@@ -1,10 +1,11 @@
-from google.cloud import run_v2
-from google.cloud.run_v2 import types
-import uuid
 import os
+import uuid
 from datetime import datetime
 
-def submit_cloud_run_job(pre_gcs_url:str, post_gcs_url:str):
+from google.cloud import run_v2  # type: ignore[attr-defined]
+
+
+def submit_cloud_run_job(pre_gcs_url:str, post_gcs_url:str) -> dict[str, str]:
     '''
     Args:
 
@@ -16,7 +17,8 @@ def submit_cloud_run_job(pre_gcs_url:str, post_gcs_url:str):
     # --- Configuration Constants ---
     PROJECT_ID = os.environ.get("PROJECT_ID")
     REGION = "us-central1"
-    DOCKER_IMAGE_NAME = f"us-central1-docker.pkg.dev/{PROJECT_ID}/damagedetection/pulseai_damagedetection_pipeline:latest"
+    DOCKER_IMAGE_NAME = (
+        f"us-central1-docker.pkg.dev/{PROJECT_ID}/damagedetection/pulseai_damagedetection_pipeline:latest")
     JOB_NAME_PREFIX = "pulseai-damagedetection-job-"
     OUTPUT_PREFIX = "Output/" + str(uuid.uuid4()) + "/"
 
@@ -68,9 +70,9 @@ def submit_cloud_run_job(pre_gcs_url:str, post_gcs_url:str):
     # 4. Execute the Job
     print("Starting Job execution...")
     execution_operation = client.run_job(name=job_name)
-    execution_result = execution_operation.result() # Wait for job execution to finish
+    execution_operation.result() # Wait for job execution to finish
 
-    print(f"Job completed.")
+    print("Job completed.")
 
     print({
         "Pre Image Url": pre_gcs_url,

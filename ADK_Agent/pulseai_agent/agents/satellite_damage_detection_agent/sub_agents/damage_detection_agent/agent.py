@@ -1,6 +1,6 @@
 from google.adk.agents import LlmAgent
-from .tools import submit_cloud_run_job
 
+from .tools import submit_cloud_run_job
 
 damage_detection_agent = LlmAgent(
     name="damage_detection_agent",

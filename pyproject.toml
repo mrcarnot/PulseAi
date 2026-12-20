@@ -9,6 +9,10 @@ extend-exclude = ["DamageDetectionAnalysis/Damage_Detection_ML", "PulseRules/ant
 # E/W: style errors, F: real bugs (unused, undefined), B: likely bugs, BLE: blind except, I: import order
 select = ["E", "W", "F", "B", "BLE", "I"]
 
+[tool.ruff.lint.per-file-ignores]
+# agent.py files hold prompt text, which is kept exactly as written
+"ADK_Agent/**/agent.py" = ["E501", "W291", "W293"]
+
 [tool.mypy]
 python_version = "3.11"
 ignore_missing_imports = true
