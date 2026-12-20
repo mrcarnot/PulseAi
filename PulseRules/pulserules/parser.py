@@ -29,8 +29,19 @@ from __future__ import annotations
 from .errors import ParseError
 from .lexer import Token, tokenize
 from .nodes import (
-    ActionCall, Binary, Bool, Call, Expr, Field, ListLit, Null, Num, Program,
-    Rule, Str, Unary,
+    ActionCall,
+    Binary,
+    Bool,
+    Call,
+    Expr,
+    Field,
+    ListLit,
+    Null,
+    Num,
+    Program,
+    Rule,
+    Str,
+    Unary,
 )
 
 DEFAULT_PRIORITY = 50
