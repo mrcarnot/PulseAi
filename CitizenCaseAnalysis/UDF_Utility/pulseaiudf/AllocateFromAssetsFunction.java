@@ -5,6 +5,8 @@ import org.apache.flink.table.functions.ScalarFunction;
 
 /** Flink function: allocate vehicles, staff and beds. Contract: docs/specs/allocation-udfs.md. */
 public class AllocateFromAssetsFunction extends ScalarFunction {
+    private static final long serialVersionUID = 1L;
+
     private static final Allocator ALLOCATOR = new Allocator(
             Map.of(
                     "ambulances", "ambulance",
