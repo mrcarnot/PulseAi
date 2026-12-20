@@ -82,9 +82,12 @@ def activityFeed(request):
 
 def _with_analysis(row):
     """A new dict: the case row plus its analysis (or None) and triage. `row` is not changed."""
-    query_job = bigquery_client.query(f'''
-        select * from `ConfluentData.final_case_analysis_data` WHERE case_id="{row['case_id']}" LIMIT 1;
-        ''')
+    # the id is sent as a query parameter, so it is treated as a value and never as SQL
+    job_config = bigquery.QueryJobConfig(
+        query_parameters=[bigquery.ScalarQueryParameter("case_id", "STRING", row["case_id"])])
+    query_job = bigquery_client.query('''
+        select * from `ConfluentData.final_case_analysis_data` WHERE case_id=@case_id LIMIT 1;
+        ''', job_config=job_config)
     found = [dict(r) for r in query_job.result()]
     analysis = found[0]["case_analysis"] if found else None
     return annotate_case({**row, "analysis": analysis})
