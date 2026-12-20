@@ -1,6 +1,6 @@
 # Allocation UDFs
 
-`CitizenCaseAnalysis/UDF_Utility/pulseaiudf/`. Read from the code; not yet run.
+`CitizenCaseAnalysis/UDF_Utility/pulseaiudf/`. Shared implementation: `Allocator`. Tested by the JUnit tests in `tests/`.
 
 The two functions share one algorithm with different names:
 
@@ -34,11 +34,20 @@ The two functions share one algorithm with different names:
 **underdetermined**: which of two equally near entries is used first, and the order of keys in the
 JSON objects.
 
+**throws** `IllegalArgumentException` if a stock count cannot be read as a whole number, if a supported
+resource has a `null` or negative need, or if `distance_m` of an allocated entry is not a number >= 0.
+
+## Abstract data types
+
+| Type | Represents | Rep invariant |
+|---|---|---|
+| `Allocation` | some units of one stock entry sent for one resource | resource not null; `0 < amount <= available`; `distanceM >= 0` |
+| `AllocationPlan` | what to send, and what is still missing | every allocation is for a requested resource; `unmet` values `> 0`; per resource, allocated + unmet = requested |
+
+Both are immutable and check the invariant in their constructor, so an invalid value cannot exist.
+
 ## Known gaps
 
-- Stock that cannot be read as a whole number counts as 0, silently (empty `catch`).
-- `distance_m` given as a string is accepted while sorting but throws `ClassCastException` if that
-  entry is allocated.
 - A missing `distance_m` counts as distance 0, so the entry is treated as the nearest.
 - An unsupported resource (for example a misspelled one) is dropped with no warning.
 - A SQL `NULL` argument is not handled.
