@@ -56,7 +56,7 @@ class ToolTests(unittest.TestCase):
 
     def test_damage_summary_waits_for_the_insert(self, _):
         self.assertEqual(save.save_data_bigquery("s", "o", "a", "b"), {"Success": "Saved"})
-        save.bigquery.Client.return_value.query.return_value.result.assert_called()
+        save.bigquery.Client.return_value.query.return_value.result.assert_called()  # type: ignore[attr-defined]
 
     def test_case_is_reported_back_when_publishing_fails(self, _):
         ctx = context()

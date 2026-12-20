@@ -1,7 +1,5 @@
 # Impact
 
-**Draft.** Measured on a trial merge of every open branch, not on `master`. Measure again after the last merge.
-
 PulseAI helps responders decide what to send where during a disaster, so the changes that matter most are the
 ones where the old code could mislead them.
 
@@ -20,19 +18,19 @@ ones where the old code could mislead them.
 
 | Measure (see `BASELINE.md`) | Before | After |
 |---|---|---|
-| Automated tests | none | 177, in Python and Java |
-| Files containing tests | 0 | 24 |
+| Automated tests | none | 185, in Python and Java (8 ANTLR tests skip until the parser is generated) |
+| Files containing tests | 0 | 25 |
 | Generated files tracked, excluding third-party code | 54 | 0 |
 | Empty `catch` blocks in Java | 2 | 0 |
 | Python functions with a return type | 1 of 21 | 25 of 37 |
 | Copies of the nearest-first allocation algorithm | 2 | 1 |
+| Copies of the Kafka producer setup | 3 | 1 |
 | Checker findings in the agent code (ruff, mypy) | 75, 12 | 0, 0 |
 
 ## What did not improve
 
 - Broad `except` blocks: 8 at baseline, 11 matching lines now. Triage added new ones on purpose, so that a bad row
   cannot break a page.
-- The Kafka producer setup is still copied in 3 files.
 
 ## What we have not verified
 

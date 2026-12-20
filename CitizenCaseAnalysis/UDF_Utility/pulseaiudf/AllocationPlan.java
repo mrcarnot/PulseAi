@@ -21,12 +21,26 @@ public final class AllocationPlan {
     private final List<Allocation> allocations;
     private final Map<String, Integer> unmet;
 
+    /**
+     * Copies the arguments, so later changes to them have no effect.
+     * 
+     * @param requested resource to number needed
+     * @param allocations the units to send
+     * @param unmet resource to number still missing
+     * @throws IllegalArgumentException if the rep invariant would be broken
+     */
     public AllocationPlan(Map<String, Integer> requested, List<Allocation> allocations, Map<String, Integer> unmet) {
         // copies, so that later changes to the arguments cannot break the invariant
         this.requested = Collections.unmodifiableMap(new HashMap<>(requested));
         this.allocations = Collections.unmodifiableList(new ArrayList<>(allocations));
         this.unmet = Collections.unmodifiableMap(new HashMap<>(unmet));
         checkRep();
+    }
+
+    /** For {@code assert}: true if the rep invariant holds, otherwise {@link #checkRep} throws. */
+    private boolean repOk() {
+        checkRep();
+        return true;
     }
 
     private void checkRep() {
@@ -50,11 +64,23 @@ public final class AllocationPlan {
         }
     }
 
+    /**
+     * The allocations, as an unmodifiable list.
+     *
+     * @return the allocations, as an unmodifiable list
+     */
     public List<Allocation> allocations() {
+        assert repOk();
         return allocations;
     }
 
+    /**
+     * The missing amounts, as an unmodifiable map.
+     *
+     * @return the missing amounts, as an unmodifiable map
+     */
     public Map<String, Integer> unmet() {
+        assert repOk();
         return unmet;
     }
 }
