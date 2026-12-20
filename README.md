@@ -300,3 +300,11 @@ This prevents misinformation from polluting response decisions.
 | 12 | Traversing Parse Tree and AST | Rohaan | - | - | - |
 | 13 | Concurrency | Rohaan | - | - | - |
 | 14 | Little Languages | Rohaan | - | - | - |
+
+---
+
+## Software Construction (SE314) documentation
+
+- [Course concepts and where they are](docs/CONCEPTS.md)
+- [Before and after](docs/IMPACT.md)
+- [Rubric pages](docs/rubrics/) and [UML diagrams](docs/uml/README.md)

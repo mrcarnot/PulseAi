@@ -52,3 +52,8 @@ Run from `MCPCloudRunJob/`: `python -m unittest discover -s tests -t .`
 ## Evidence (PRs/commits)
 
 - Branch `rubric/13-concurrency` (first commit: the failing tests)
+
+## Concurrent rule workers
+
+`PulseRules/pulserules/worker.py` runs the rules on a replayed event stream with several threads. The design and
+the safety argument are in [`docs/CONCEPTS.md`](../CONCEPTS.md). Tests: `PulseRules/tests/test_worker.py`.

@@ -19,12 +19,12 @@ def to_dict(obj: dict, ctx: object) -> dict:
 def create_producer(
     schema: str,
     *,
-    bootstrap_servers: str,
-    api_key: str,
-    api_secret: str,
-    sr_url: str,
-    sr_api_key: str,
-    sr_api_secret: str,
+    bootstrap_servers: str | None,
+    api_key: str | None,
+    api_secret: str | None,
+    sr_url: str | None,
+    sr_api_key: str | None,
+    sr_api_secret: str | None,
 ) -> SerializingProducer:
     """A producer with string keys and JSON values that follow `schema`."""
     registry = SchemaRegistryClient({"url": sr_url, "basic.auth.user.info": f"{sr_api_key}:{sr_api_secret}"})
