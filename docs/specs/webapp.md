@@ -58,6 +58,16 @@ Each function takes a Django request and returns a response. BigQuery tables nam
 | `cases` | `case_id` values contain no `"` or `\` | Shows every case with its analysis (or none) and triage. |
 | `damageAnalysis` | - | Shows every damage analysis row. |
 
+## demo.py
+
+### `DemoClient.query(sql, job_config=None)`
+
+**requires**: `sql` is one of the queries in `views.py`; for the analysis query, the case id is the first query parameter.
+
+**effects**: returns an object whose `result()` gives new sample rows, so changing them does not change the sample.
+Throws `ValueError` for any other table. `views.py` uses it only when the setting `DEMO_MODE` is true, which
+`settings.py` never sets.
+
 ## Known gaps
 
 - `format_alert_text` throws `AttributeError` for valid JSON that is not an object, such as `[1]` or

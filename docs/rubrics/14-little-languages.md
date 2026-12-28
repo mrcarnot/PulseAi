@@ -47,6 +47,13 @@ Alerts and cases were shown as text. Deciding what was urgent was left to the re
 
 `report/report.pdf` is not committed: it is built from `report.tex`.
 
+## Demo website
+
+- **Before:** the rules could only be shown in a terminal, because the website needs BigQuery to start.
+- **After:** the website runs with sample rows in place of BigQuery, on a laptop or at https://pulseai-demo.vercel.app.
+  The levels and actions on its pages are computed by PulseRules on each load. Guide: `WebApp/DEMO.md`.
+- 8 tests in `pulseaiapp/test_demo.py`. Web app tests: 39 -> 47.
+
 ## Known limits
 
 - `tweet_unverified_guard` does not stop other rules: an unverified tweet with emergency words is still given a

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import auth, messages
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
@@ -6,10 +7,12 @@ from django.shortcuts import render
 from django.urls import reverse
 from google.cloud import bigquery
 
+from .demo import DemoClient
 from .models import PulseAIAgent
 from .triage import annotate_alert, annotate_case
 
-bigquery_client = bigquery.Client()
+# DEMO_MODE is set only by settings_demo.py (see run_demo.py)
+bigquery_client = DemoClient() if getattr(settings, "DEMO_MODE", False) else bigquery.Client()
 
 
 def handleLogin(request):
